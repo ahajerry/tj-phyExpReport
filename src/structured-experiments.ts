@@ -1,4 +1,6 @@
-export type MeasurementSpec = { id: string; label: string; unit: string; count: number; rowLabels?: string[]; optional?: boolean }
+import { chapter9Experiments } from "./chapter9-experiments.ts"
+
+export type MeasurementSpec = { id: string; label: string; unit: string; count: number; rowLabels?: string[]; optional?: boolean; group?: string; minCount?: number; maxCount?: number }
 export type ParameterSpec = { id: string; label: string; unit: string; initial?: string; min?: number; minExclusive?: number; calculation?: false }
 export type StructuredExperiment = {
   id: string
@@ -143,4 +145,5 @@ export const structuredExperiments: StructuredExperiment[] = [
   },
 ]
 
+structuredExperiments.push(...chapter9Experiments)
 export const structuredExperimentById = new Map(structuredExperiments.map((experiment) => [experiment.id, experiment]))

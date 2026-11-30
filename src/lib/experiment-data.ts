@@ -84,9 +84,10 @@ export function buildImportPrompt(experiment: StructuredExperiment): string {
   const millikan = experiment.id === "millikan"
   const vibration = experiment.id === "forced-vibration"
   const descriptions = measurements.map((item) => {
-    const count = millikan ? "按已测油滴填写，共 12 至 32 个" : vibration ? "按实际测量数量" : `${item.count} 个`
+    const count = millikan ? "按已测油滴填写，共 12 至 32 个" : vibration ? "按实际测量数量" : item.minCount !== undefined ? `${item.minCount} 至 ${item.maxCount} 个，同组「${item.group}」各列等长` : `${item.count} 个`
     const order = item.rowLabels ? `，依次为${item.rowLabels.join("、")}` : ""
-    return `- ${item.id}（${item.label}，${item.unit}，${count}${order}）使用数组`
+    const unmeasured = item.minCount === 0 ? "；该组选做未测时各列输出 []，不能省略字段或补造读数" : ""
+    return `- ${item.id}（${item.label}，${item.unit}，${count}${order}）使用数组${unmeasured}`
   })
   for (const item of parameters) descriptions.push(`- ${item.id}（${item.label}，${item.unit}）使用单个数值字符串`)
   if (millikan) descriptions.push("每颗油滴连续四行，只填写完整测量的油滴，各数组行顺序一致。")
@@ -130,8 +131,8 @@ export function parseExperimentImport(text: string, experiment: StructuredExperi
   const data = Object.fromEntries(measurements.map((item) => {
     const readings = object[item.id]
     if (!Array.isArray(readings)) throw new Error(`${item.label}必须是读数数组`)
-    const min = millikan ? 12 : vibration ? 1 : item.count
-    const max = vibration ? (item.id === "damped_peak" ? 5000 : 500) : item.count
+    const min = millikan ? 12 : vibration ? 1 : item.minCount ?? item.count
+    const max = vibration ? (item.id === "damped_peak" ? 5000 : 500) : item.maxCount ?? item.count
     if (readings.length < min || readings.length > max) {
       throw new Error(`${item.label}需要 ${min === max ? min : `${min} 至 ${max}`} 个读数`)
     }
@@ -139,6 +140,10 @@ export function parseExperimentImport(text: string, experiment: StructuredExperi
     if (millikan) return [item.id, [...values, ...Array<string>(item.count - values.length).fill("")]]
     return [item.id, values]
   }))
+  for (const item of measurements.filter(item => item.group)) {
+    const peer = measurements.find(peer => peer.group === item.group)!
+    if (data[item.id].length !== data[peer.id].length) throw new Error(`${item.group}各列读数数量必须一致`)
+  }
   const importedParameters = Object.fromEntries(parameters.map((item) => [
     item.id, soundFrequencyStored(experiment.id, item.id, parseImportNumber(object[item.id], item.label)),
   ]))

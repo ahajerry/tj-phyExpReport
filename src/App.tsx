@@ -8,6 +8,7 @@ import { useEffect, useState } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useParams, useLocation } from "react-router"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { ExperimentSearch } from "@/components/experiment-search"
 import { experimentItems } from "@/experiments"
 import { StructuredExperimentPage } from "@/StructuredExperimentPage"
 import { structuredExperimentById } from "@/structured-experiments"
@@ -46,12 +47,14 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
 }
 
 function AppLayout() {
-  const isHome = useLocation().pathname === "/"
+  const location = useLocation()
+  const isHome = location.pathname === "/"
   return (
     <SidebarProvider className="app-layout pt-16">
       <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center gap-3 border-b bg-background px-4 text-foreground">
         <SidebarTrigger aria-label="切换侧边栏" />
-        <span className="font-bold">全自动大雾实验</span>
+        <span className="shrink-0 text-sm font-bold sm:text-base">全自动大雾实验</span>
+        <ExperimentSearch key={location.key} />
       </header>
       <AppSidebar />
       <SidebarInset className={isHome ? "cosmic-shell min-w-0" : "min-w-0"}>
@@ -75,7 +78,7 @@ function AboutPage() {
     <section>
       <h2>关于项目</h2>
       <p>本项目致力于解决26级同济大学物理实验报告制作麻烦的问题。</p>
-      <p>项目优先支持大学物理实验 B2 的 8 项自主实验，后续计划加入综合性自选实验，并可能扩展到物理实验 I。</p>
+      <p>项目支持大学物理实验 B2 的 8 项自主实验，并已分批加入综合性自选实验；当前可用项目以侧栏目录为准。</p>
     </section>
     <section>
       <Callout color="emerald" title="简便数据导入方法：">

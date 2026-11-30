@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { extractSource } from './source-bundle.mjs'
 
 const useCompose = process.argv.includes('--compose')
+const chapter9Only = process.argv.includes('--chapter9')
 const image = process.env.REPORT_TEST_IMAGE || 'phyexp-report:local'
 if (useCompose && process.env.REPORT_TEST_IMAGE) throw new Error('Compose mode uses the image configured in compose.yaml')
 const name = `phyexp-smoke-${process.pid}-${Date.now()}`
@@ -26,6 +27,10 @@ let base
 let started = false
 let container = name
 const results = []
+// All identities belong to this disposable synthetic run. Keep production's
+// per-user quota intact while the complete experiment/variant suite grows.
+const reportOwners = new Map()
+let identityReports = 0
 const hash = data => createHash('sha256').update(data).digest('hex')
 async function request(path, options = {}, identity = true) {
   const response = await fetch(`${base}${path}`, { ...options, headers: { ...(identity && cookie ? { Cookie: cookie } : {}), ...options.headers }, signal: AbortSignal.timeout(90000) })
@@ -40,6 +45,11 @@ async function waitReady() {
   throw new Error('Container did not become ready')
 }
 async function complete(payload, label, images = []) {
+  if (identityReports >= 40) {
+    cookie = undefined
+    assert.equal((await request('/api/reports/session')).status, 200)
+    identityReports = 0
+  }
   const start = performance.now()
   let options
   if (images.length) {
@@ -59,6 +69,14 @@ async function complete(payload, label, images = []) {
     job = await response.json()
   }
   assert.equal(job.status, 'done', JSON.stringify(job))
+  identityReports++
+  reportOwners.set(job.id, cookie)
+  const otherOwner = [...reportOwners.values()].find(owner => owner !== cookie)
+  if (otherOwner) {
+    for (const suffix of ['download', 'source']) {
+      assert.equal((await request(`/api/reports/jobs/${job.id}/${suffix}`, { headers: { Cookie: otherOwner } }, false)).status, 404)
+    }
+  }
   const elapsedMs = Math.round(performance.now() - start)
   const response = await request(`/api/reports/jobs/${job.id}/download`)
   assert.equal(response.status, 200)
@@ -117,6 +135,10 @@ try {
   console.log('Runtime: UID 10001, Typst 0.15.1, Fandol + Latin Modern, no Python/LaTeX')
   assert.match(await (await request('/')).text(), /<div id="root">/)
   assert.equal((await request('/api/unknown')).status, 404)
+  const chapter9 = JSON.parse(await readFile(new URL('chapter9-reference.json', fixtures), 'utf8'))
+  for (const item of chapter9) await complete(item.payload, item.name)
+  let imports = []
+  if (!chapter9Only) {
   const cases = JSON.parse(await readFile(new URL('calculations.json', fixtures), 'utf8'))
   const unique = new Map()
   // Keep the first standard baseline; later cases exercise compatibility variants.
@@ -127,7 +149,7 @@ try {
     await complete(cases.find(c => c.name === label).payload, label)
   }
   await complete(JSON.parse(await readFile(new URL('lens-reversed.json', fixtures), 'utf8')), 'focal-length-reversed')
-  const imports = JSON.parse(await readFile(new URL('imports.json', fixtures), 'utf8'))
+  imports = JSON.parse(await readFile(new URL('imports.json', fixtures), 'utf8'))
   const renderImports = new Set(['vibration-variable-2.xlsx', 'millikan.csv', 'torsion.xlsx'])
   for (const c of imports) {
     const form = new FormData()
@@ -144,28 +166,37 @@ try {
   const sound = unique.get('speed-of-sound')
   await complete(sound, 'images-standard', ['sample.png', 'sample.jpg', 'sample.gif', 'sample.tif', 'sample.webp'])
   await complete(sound, 'images-heif', ['sample.heic', 'sample.avif'])
-  const before = await (await request('/api/reports/session')).json()
+  }
+  const sessionFor = async owner => {
+    const response = await request('/api/reports/session', { headers: { Cookie: owner } }, false)
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  const before = new Map()
+  for (const owner of new Set(reportOwners.values())) before.set(owner, await sessionFor(owner))
   const peakMemoryBytes = Number(docker('exec', container, 'cat', '/sys/fs/cgroup/memory.peak'))
   if (useCompose) compose('restart', 'app')
   else docker('restart', container)
   // Docker may allocate a different host port when restarting an ephemeral mapping.
   base = `http://127.0.0.1:${docker('port', container, '8000/tcp').split(':').at(-1)}`
   await waitReady()
-  const after = await (await request('/api/reports/session')).json()
-  assert.equal(after.usedToday, before.usedToday)
-  assert.deepEqual(after.jobs.map(j => [j.id, j.status]), before.jobs.map(j => [j.id, j.status]))
+  for (const [owner, snapshot] of before) {
+    const after = await sessionFor(owner)
+    assert.equal(after.usedToday, snapshot.usedToday)
+    assert.deepEqual(after.jobs.map(j => [j.id, j.status]), snapshot.jobs.map(j => [j.id, j.status]))
+  }
   for (const item of results) {
     for (const [suffix, digest] of [['download', item.pdfSHA256], ['source', item.sourceSHA256]]) {
-      const response = await request(`/api/reports/jobs/${item.id}/${suffix}`)
+      const response = await request(`/api/reports/jobs/${item.id}/${suffix}`, { headers: { Cookie: reportOwners.get(item.id) } }, false)
       assert.equal(response.status, 200)
       assert.equal(hash(Buffer.from(await response.arrayBuffer())), digest, 'snapshot persists across restart')
     }
   }
-  assert.equal((await (await request('/api/reports/session')).json()).usedToday, before.usedToday)
+  for (const [owner, snapshot] of before) assert.equal((await sessionFor(owner)).usedToday, snapshot.usedToday)
   const imageBytes = Number(docker('image', 'inspect', '--format', '{{.Size}}', image))
   await writeFile(new URL('results.json', output), JSON.stringify({ mode: useCompose ? 'compose' : 'docker', image, runtime,
     imageBytes, peakMemoryBytes, imports: imports.length, reports: results, restart: 'passed' }, null, 2))
-  console.log(`PASS: ${results.length} PDFs and offline source rebuilds, ${imports.length} imports, 7 image formats, ownership and restart persistence`)
+  console.log(`PASS: ${results.length} PDFs and offline source rebuilds, ${imports.length} imports, ${chapter9Only ? 'chapter 9' : '7 image formats'}, ownership and restart persistence`)
 } finally {
   if (useCompose) {
     if (started) compose('down', '--volumes', '--remove-orphans')

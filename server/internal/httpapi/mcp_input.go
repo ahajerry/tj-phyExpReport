@@ -19,6 +19,9 @@ type catalogField struct {
 	ID       string `json:"id"`
 	Label    string `json:"label"`
 	Count    int    `json:"count"`
+	MinCount int    `json:"minCount"`
+	Group    string `json:"group"`
+	MaxCount int    `json:"maxCount"`
 	Optional bool   `json:"optional"`
 	Initial  string `json:"initial"`
 }
@@ -107,6 +110,10 @@ func (e catalogEntry) flatPayload(raw json.RawMessage, info map[string]string) (
 		if e.ID == "millikan" {
 			if !(field.Optional && len(values) == 0) && (len(values) < 12 || len(values) > field.Count) {
 				return p, fmt.Errorf("%s需要 12 至 %d 个读数", field.Label, field.Count)
+			}
+		} else if field.Group != "" {
+			if len(values) < field.MinCount || len(values) > field.MaxCount {
+				return p, fmt.Errorf("%s需要 %d 至 %d 个读数", field.Label, field.MinCount, field.MaxCount)
 			}
 		} else if e.ID != "forced-vibration" && len(values) != field.Count {
 			return p, fmt.Errorf("%s需要 %d 个读数", field.Label, field.Count)

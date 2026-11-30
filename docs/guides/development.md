@@ -45,6 +45,7 @@ pnpm test:backend
 pnpm test:backend:race
 pnpm lint
 pnpm test:experiment-data
+pnpm test:chapter9
 pnpm test:precision
 pnpm test:storage
 pnpm test:preview
@@ -65,6 +66,8 @@ pnpm test:layout
 
 `test:render` 要求本机 Typst，默认使用仓库字体；`--run` 可缩小到指定 Go 测试名，编译警告也会导致失败。只运行普通后端测试不会证明真实 PDF 排版通过。`test:layout` 自动构建独立 Poppler 检查镜像，断网检查所有输出样本的 A4、嵌入字体和纸张边界，另核对八种基础报告的页数、标题坐标及封面实验名称不换行；可用 `--pdf-dir DIR` 指定样本目录。基准数值来自冻结 LaTeX 合成 PDF，保存在 `server/testdata/layout-baseline.json`，不能为了通过测试随意更新。检查工具不会进入生产镜像。仍须逐页目视检查表格溢出、公式、图注与曲线，人工检查重点见 [报告 spec](../specs/reports.md)。
 
+仅验收新增实验的 PDF 目录时，可运行 `pnpm test:layout --pdf-dir output/chapter9-batch2/pdf --chapter9`。该选项保留字体、A4 和文本边界检查，但跳过八项基础报告的基准存在性与几何比较；不能据此宣称基础报告版式回归通过。
+
 ## 容器检查
 
 ```bash
@@ -74,6 +77,8 @@ pnpm test:docker --compose
 docker build --target development -t phyexp-report:dev .
 pnpm test:dev:docker
 ```
+
+第九章可先运行 `pnpm test:docker --chapter9`，只验收当前已启用的新增入口；仍验证下载鉴权、离线源码复编译和重启持久性。此选项不替代完整 `pnpm test:docker`。本地课程资料完整性可用 `node scripts/audit-chapter9-sources.mjs` 检查；输出留在忽略目录，不能据此断言讲义页序、附属文档或公式已全部核对。
 
 `test:docker` 用唯一临时容器/卷验证实验、仪器导入、图片、鉴权、重启与源码离线重编译，结果写入 `output/docker-smoke/`。可设置 `REPORT_TEST_IMAGE` 指定镜像。Compose 模式使用仓库 compose.yaml、随机端口和唯一项目名，不读取用户 `.env`，结果写入 `output/compose-smoke/`，不支持自定义镜像变量。
 

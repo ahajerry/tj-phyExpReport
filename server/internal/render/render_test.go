@@ -29,6 +29,18 @@ func TestAllTemplates(t *testing.T) {
 	if err = json.Unmarshal(b, &cases); err != nil {
 		t.Fatal(err)
 	}
+	chapterData, err := os.ReadFile("../../testdata/chapter9-reference.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var chapterCases []struct {
+		Name    string
+		Payload domain.Payload
+	}
+	if err = json.Unmarshal(chapterData, &chapterCases); err != nil {
+		t.Fatal(err)
+	}
+	cases = append(cases, chapterCases...)
 	dir, _ := filepath.Abs("../../../typst/templates")
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
@@ -149,7 +161,7 @@ func checkTemplateContent(t *testing.T, source string, p domain.Payload, fields 
 		}
 	}
 	if p.ExperimentID == "moment-of-inertia" {
-		for _, heading := range []string{"7. 数据记录与处理", "表 3.5.1", "表 3.5.2"} {
+		for _, heading := range []string{"#section[数据记录与处理]", "表 3.5.1", "表 3.5.2"} {
 			require(heading)
 		}
 		for _, object := range []string{"disk", "cylinder", "tube", "ball", "rod"} {

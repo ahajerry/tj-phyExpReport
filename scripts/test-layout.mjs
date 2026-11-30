@@ -5,20 +5,23 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 const args = process.argv.slice(2)
+const chapter9Only = args.includes('--chapter9')
 if (!args.includes('--inside')) {
-  assert.ok(args.length === 0 || (args.length === 2 && args[0] === '--pdf-dir'), 'Usage: pnpm test:layout [--pdf-dir DIR]')
-  const pdfDir = path.resolve(args[1] || 'output/layout-parity/after')
+  const pathArgs = args.filter(arg => arg !== '--chapter9')
+  assert.ok(pathArgs.length === 0 || (pathArgs.length === 2 && pathArgs[0] === '--pdf-dir'), 'Usage: pnpm test:layout [--pdf-dir DIR] [--chapter9]')
+  const pdfDir = path.resolve(pathArgs[1] || 'output/layout-parity/after')
   execFileSync('docker', ['build', '--target', 'layout-qa', '-t', 'phyexp-report:layout-qa', '.'], { stdio: 'inherit' })
   execFileSync('docker', ['run', '--rm', '--network', 'none',
     ...(process.getuid ? ['--user', `${process.getuid()}:${process.getgid()}`] : []),
-    '--mount', `type=bind,src=${pdfDir},dst=/reports,readonly`, 'phyexp-report:layout-qa'], { stdio: 'inherit' })
+    '--mount', `type=bind,src=${pdfDir},dst=/reports,readonly`, 'phyexp-report:layout-qa', ...(chapter9Only ? ['--chapter9'] : [])], { stdio: 'inherit' })
 } else {
   const baseline = JSON.parse(readFileSync('/layout-baseline.json', 'utf8'))
   const run = (tool, args) => execFileSync(tool, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
   const attrs = tag => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]))
   const extra = readdirSync('/reports', { withFileTypes: true })
     .filter(d => d.isDirectory() && !baseline[d.name] && existsSync(`/reports/${d.name}/report.pdf`)).map(d => d.name)
-  for (const id of [...Object.keys(baseline), ...extra]) {
+  if (chapter9Only) assert.ok(extra.length > 0, 'No additional chapter 9 PDFs found')
+  for (const id of [...(chapter9Only ? [] : Object.keys(baseline)), ...extra]) {
     const reference = baseline[id]
     const pdf = `/reports/${id}/report.pdf`
     const info = run('pdfinfo', [pdf])

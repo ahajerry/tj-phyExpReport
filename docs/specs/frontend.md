@@ -1,6 +1,14 @@
 # 前端契约
 
-当前只启用 [字段目录](fields.md) 中的八项实验。`structured-experiments.ts` 定义录入配置，`experiments.ts` 提供导航，两者 ID 必须一致；实验页由 `StructuredExperimentPage` 渲染，`App.tsx` 提供共享外壳、关于页和报告页。无效及已归档的实验地址 replace 跳转首页。
+共享固定顶栏使用 shadcn/ui `Input` 按实验名称实时搜索全部实验，结果以下拉列表展示；支持点击跳转、方向键选择、Enter 跳转和 Escape 关闭，无匹配时显示提示。导航后清空搜索，不改变侧栏及页面主体布局。
+
+四十四个综合性自选实验在录入页标题下统一显示红色警告框：“本实验仅由 AI 生成，未经人类审查，请谨慎使用。”警告范围取自 `chapter9Experiments`，八项基础实验不显示该警告。
+
+标签页图标使用 `public/shark-favicon-v3.png`：无内部细节的黑白流线鲨鱼剪影，尾巴在左、头向右上舒展，身体弯曲呈游动姿态，由 `index.html` 引用。
+
+当前启用 [字段目录](fields.md) 中的八项基础实验与四十四个综合性自选实验入口。`structured-experiments.ts` 汇入 `chapter9-experiments.ts` 的独立新增配置，`experiments.ts` 提供导航，两者 ID 必须一致；实验页由 `StructuredExperimentPage` 渲染，`App.tsx` 提供共享外壳、关于页和报告页。无效及已归档的实验地址 replace 跳转首页。
+
+第九章按测量组显示列式表格，各组可在目录规定范围内独立增减末行；超过100行时分页显示，页码只影响显示，编辑使用原数组行号，计算与缓存仍保存全部读数。选测组允许零行时，所有列须显式导入空数组，缓存保留实际零行状态，默认空白，不把理论值或初始行数当作实测。JSON 导入按每列 minCount/maxCount 和同组等长校验，缓存恢复保留有效数量、文本和尾零，同组不完整缓存补空白而不补数值。资料页显示对应讲义的录入说明，尚未收录的三级指标不伪造。
 
 读数与参数以字符串保存在表单和浏览器缓存，保留末尾零。JSON、仪器表格导入后可编辑，提交使用最终表单值；缓存升级不虚构原始读数。字段单位及计算约束分别由 [fields](fields.md)、[experiments](experiments.md) 定义。
 

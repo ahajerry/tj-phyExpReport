@@ -1,3 +1,4 @@
+import { chapter9Experiments } from "./chapter9-experiments"
 type ExperimentGroup = { title: string; items: { id: string; title: string }[] }
 
 export const experimentGroups: ExperimentGroup[] = [
@@ -16,4 +17,5 @@ export const experimentGroups: ExperimentGroup[] = [
   { title: "近代物理实验", items: [{ id: "millikan", title: "密立根油滴实验" }] },
 ] 
 
+experimentGroups.push({ title: "综合性自选实验", items: chapter9Experiments.map(({ id, title }) => ({ id, title })) })
 export const experimentItems = experimentGroups.flatMap((group) => group.items)

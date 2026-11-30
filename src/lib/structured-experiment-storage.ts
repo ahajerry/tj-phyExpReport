@@ -126,9 +126,21 @@ export function readSavedExperimentValues(experiment: StructuredExperiment): Sav
           parsed.data[key] = [5, 4, 6, 3].map((index) => values?.[index] ?? "")
         }
       }
+      for (const group of new Set(experiment.measurements.map(item => item.group).filter(Boolean))) {
+        const columns = experiment.measurements.filter(item => item.group === group)
+        const first = columns[0]
+        const lengths = columns.map(item => parsed.data?.[item.id]?.length ?? 0)
+        const count = Math.min(first.maxCount!, Math.max(first.minCount!, ...lengths, columns.every(item => Array.isArray(parsed.data?.[item.id])) ? 0 : first.count))
+        parsed.data ??= {}
+        for (const item of columns) parsed.data[item.id] = Array.from({ length: count }, (_, i) => {
+          const value = parsed.data?.[item.id]?.[i]
+          return typeof value === "string" ? value : ""
+        })
+      }
       return {
         data: Object.fromEntries(experiment.measurements.map((item) => [
-          item.id, experiment.id === "forced-vibration" && Array.isArray(parsed.data?.[item.id])
+          item.id, (experiment.id === "forced-vibration" || (item.minCount !== undefined &&
+            (parsed.data?.[item.id]?.length ?? 0) >= item.minCount && (parsed.data?.[item.id]?.length ?? 0) <= item.maxCount!)) && Array.isArray(parsed.data?.[item.id])
             ? parsed.data[item.id].slice()
             : Array.from({ length: item.count }, (_, index) => parsed.data?.[item.id]?.[index] ?? fallback.data[item.id][index]),
         ])),

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Check, Copy } from "lucide-react"
 import { useLocation } from "react-router"
 import { experimentItems } from "@/experiments"
+import { chapter9Experiments } from "@/chapter9-experiments"
 import { materialIndicators } from "@/material-indicators"
 import { LabAbout } from "@/components/lab-about"
 import { LabCourseGuide } from "@/components/lab-course-guide"
@@ -57,9 +58,15 @@ export function LabMaterials() {
       <h2 id="materials-indicators" tabIndex={-1} className="materials-heading">各实验三级指标</h2>
       {experimentItems.map((experiment) => {
         const indicators = materialIndicators[experiment.id]
+        const chapter9 = chapter9Experiments.find(item => item.id === experiment.id)
         return (
           <section key={experiment.id} aria-labelledby={`materials-${experiment.id}`}>
             <h3 id={`materials-${experiment.id}`} tabIndex={-1} className="materials-heading">{experiment.title}</h3>
+            {chapter9 && <div className="mb-4 space-y-2">
+              <p>{chapter9.note}</p>
+              <p>讲义来源：本课程对应章节正文。报告包含原始读数、计算结果、方法说明及讨论填写栏。三级指标尚未收录，以下录入要求不代替课程评分指标。</p>
+              <ul>{[...new Set(chapter9.measurements.map(item => item.group))].map(group => <li key={group}>{group}</li>)}</ul>
+            </div>}
             <div className="mb-4">
               <CopyIndicators title={experiment.title} text={indicators?.map((item) => item.indicator).join("\n") ?? ""} />
             </div>

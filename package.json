@@ -13,6 +13,7 @@
     "version:set": "node scripts/version.mjs",
     "test:backend": "go -C server test ./...",
     "test:experiment-data": "node scripts/mcp-catalog.mjs --check && node --experimental-strip-types scripts/test-experiment-data.mjs",
+    "test:chapter9": "node --experimental-strip-types scripts/test-chapter9.mjs",
     "test:precision": "node --experimental-strip-types scripts/test-result-precision.mjs",
     "preview": "vite preview",
     "build:backend": "node scripts/backend.mjs --build-only",

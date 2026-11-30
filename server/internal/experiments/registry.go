@@ -41,6 +41,9 @@ func guard(err *error) {
 	}
 }
 func Title(id string) string {
+	if s, ok := chapter9Specs[id]; ok {
+		return s.Title
+	}
 	if id == "speed-of-sound" {
 		return "声速测定"
 	}
@@ -97,6 +100,10 @@ func Calculate(input domain.Payload) (fields map[string]string, normalized domai
 	}
 	if p.ExperimentID == "speed-of-sound" {
 		sound(f, p)
+		return f, p, nil
+	}
+	if _, ok := chapter9Specs[p.ExperimentID]; ok {
+		calculateChapter9(f, p)
 		return f, p, nil
 	}
 	s, ok := specs[p.ExperimentID]

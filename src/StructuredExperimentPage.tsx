@@ -3,9 +3,13 @@ import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { TriangleAlertIcon } from "lucide-react"
+import { chapter9Experiments } from "@/chapter9-experiments"
 import { Textarea } from "@/components/ui/textarea"
 import { ForcedVibrationReadings } from "@/components/forced-vibration-readings"
 import { LensReadings } from "@/components/lens-readings"
+import { Chapter9Readings } from "@/components/chapter9-readings"
 import { MillikanReadings, TorsionReadings } from "@/components/instrument-readings"
 import { buildImportPrompt, parseExperimentImport } from "@/lib/experiment-data"
 import { experimentStorageKey, readSavedExperimentValues, REPORT_INFO_FIELDS } from "@/lib/structured-experiment-storage"
@@ -20,6 +24,7 @@ export function StructuredExperimentPage({ experiment }: { experiment: Structure
   const [images, setImages] = useState<File[]>([])
   const tableType = experiment.id === "millikan" ? "csv" : ["moment-of-inertia", "forced-vibration"].includes(experiment.id) ? "xlsx" : null
   const isForcedVibration = experiment.id === "forced-vibration"
+  const hasGroupedReadings = experiment.measurements.some(item => item.group)
   const [importingTable, setImportingTable] = useState(false)
   const [tableImportMessage, setTableImportMessage] = useState("")
   const maxImages = experiment.id === "oscilloscope" ? 2 : 5
@@ -47,6 +52,13 @@ export function StructuredExperimentPage({ experiment }: { experiment: Structure
   }
 
   function validateCounts(readings: Record<string, string[]>) {
+    for (const item of experiment.measurements.filter(item => item.group)) {
+      const count = readings[item.id]?.length ?? 0
+      const peer = experiment.measurements.find(peer => peer.group === item.group)!
+      if (count < item.minCount! || count > item.maxCount! || count !== readings[peer.id]?.length) {
+        throw new Error(`${item.group}各列须等长，且为 ${item.minCount} 至 ${item.maxCount} 行`)
+      }
+    }
     if (!isForcedVibration) return
     for (const [keys, min] of [
       [["free_angle", "free_period"], 2],
@@ -200,6 +212,13 @@ export function StructuredExperimentPage({ experiment }: { experiment: Structure
         </div>
         <p className="text-muted-foreground">{experiment.note}</p>
       </header>
+      {chapter9Experiments.some(item => item.id === experiment.id) && (
+        <Alert variant="destructive" className="border-red-300 bg-red-50">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertTitle>AI 生成内容警告</AlertTitle>
+          <AlertDescription>本实验仅由 AI 生成，未经人类审查，请谨慎使用。</AlertDescription>
+        </Alert>
+      )}
       {tableType && <section className="rounded-xl border bg-white p-4">
         <h2 className="mb-2 font-semibold">从 {tableType.toUpperCase()} 填入数据（选填）</h2>
         <p className="mb-3 text-sm text-muted-foreground">{isForcedVibration ? "按表头识别波尔共振 XLSX 的测量数据和阻尼档位，各表行数可自行增减；表 4 的计算结果不会重复导入。" : experiment.id === "millikan" ? "选择油滴仪 CSV 原始记录，每颗油滴连续 4 行，共 3 至 8 颗。支持 UTF-8 和 GB18030，逐行保留电压、时间和仪器电荷量。" : "选择与提供的扭摆实验 XLSX 相同版式的文件，将自动填入质量、三次尺寸和计时、两个滑块质量及两滑块自身惯量。"}导入会替换当前读数；封面信息仅补充空白项。文件上限 2 MiB。</p>
@@ -253,7 +272,11 @@ export function StructuredExperimentPage({ experiment }: { experiment: Structure
       {experiment.id === "millikan" && <MillikanReadings readingCell={readingCell} disabled={importingTable || generating} />}
       {experiment.id === "moment-of-inertia" && <TorsionReadings readingCell={readingCell} parameterCell={parameterCell} disabled={importingTable || generating} />}
       {experiment.id === "focal-length" && <LensReadings readingCell={readingCell} />}
-      {!tableType && experiment.id !== "oscilloscope" && experiment.id !== "focal-length" && <section className="grid gap-4 lg:grid-cols-2">
+      {hasGroupedReadings && <Chapter9Readings experiment={experiment} data={data} readingCell={readingCell}
+        disabled={importingTable || generating} onResize={(keys, count) => setData(current => ({ ...current,
+          ...Object.fromEntries(keys.map(key => [key, Array.from({ length: count }, (_, i) => current[key][i] ?? "")])),
+        }))} />}
+      {!hasGroupedReadings && !tableType && experiment.id !== "oscilloscope" && experiment.id !== "focal-length" && <section className="grid gap-4 lg:grid-cols-2">
         {experiment.measurements.map((item) => (
           <div key={item.id} className="rounded-xl border bg-white p-4">
             <h2 className="mb-3 font-semibold">{item.label} <span className="text-sm font-normal text-muted-foreground">({item.unit})</span></h2>
