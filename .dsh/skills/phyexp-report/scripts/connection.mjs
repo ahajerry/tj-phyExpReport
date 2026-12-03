@@ -22,10 +22,20 @@ export async function reportCredentials({ allowGuest = false } = {}) {
   } catch {
     throw new Error("报告服务 origin 无效")
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
+  ) {
     throw new Error("报告服务 origin 须为 HTTPS 站点地址")
   }
-  if (config.token !== undefined && (typeof config.token !== "string" || !/^[a-f0-9]{64}$/.test(config.token))) {
+  if (
+    config.token !== undefined &&
+    (typeof config.token !== "string" || !/^[a-f0-9]{64}$/.test(config.token))
+  ) {
     throw new Error("报告服务个人令牌格式无效")
   }
   const needsEnrollment = config.token === undefined || config.guestPending === true

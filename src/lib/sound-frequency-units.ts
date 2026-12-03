@@ -5,9 +5,12 @@ function shift(value: string, places: number): string {
   const digits = match[2] + (match[3] ?? "")
   const point = match[2].length + Number(match[4] ?? 0) + places
   if (Math.abs(point) > 1000) return value
-  const result = point <= 0 ? `0.${"0".repeat(-point)}${digits}`
-    : point >= digits.length ? digits + "0".repeat(point - digits.length)
-      : `${digits.slice(0, point)}.${digits.slice(point)}`
+  const result =
+    point <= 0
+      ? `0.${"0".repeat(-point)}${digits}`
+      : point >= digits.length
+        ? digits + "0".repeat(point - digits.length)
+        : `${digits.slice(0, point)}.${digits.slice(point)}`
   return match[1] + result.replace(/^0+(?=\d)/, "")
 }
 

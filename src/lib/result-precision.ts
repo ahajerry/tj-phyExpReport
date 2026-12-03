@@ -34,8 +34,8 @@ export function formatAtPlace(value: number, placeExponent: number | null): stri
     const quotient = coefficient / divisor
     const remainder = coefficient % divisor
     // 仅在正好一半时取偶；5 后还有非零位时 remainder 会大于一半。
-    rounded = quotient + (remainder * 2n > divisor ||
-      (remainder * 2n === divisor && quotient % 2n === 1n) ? 1n : 0n)
+    rounded =
+      quotient + (remainder * 2n > divisor || (remainder * 2n === divisor && quotient % 2n === 1n) ? 1n : 0n)
   }
   const sign = negative && rounded !== 0n ? "-" : ""
   if (placeExponent >= 0) return rounded === 0n ? "0" : sign + rounded.toString() + "0".repeat(placeExponent)
