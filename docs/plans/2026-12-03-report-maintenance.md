@@ -201,3 +201,12 @@ Go 和 MCP 仅接受符合尺寸与现有限额的 JPEG，验证格式和完整�
 | 构建成本 | `docker build -t phyexp-report:local .` | 本机基础镜像层已存在，使用空依赖缓存构建约 24 秒，复用构建缓存约 2 秒。运行镜像由 415 MB 降至约 272 MB。生产路径无 apt 安装 |
 
 本轮架构依据见[构建与任务期限](../adrs/0010-report-lifecycle-and-tooling.md)、[实验决策](../adrs/0011-solid-ultrasound-defects.md)和[发布决策](../adrs/0012-github-releases.md)。持续维护的契约见[实验](../specs/chapter9.md)、[字段](../specs/fields.md)、[报告](../specs/reports.md)、[前端](../specs/frontend.md)、[API 与存储](../specs/api.md)、[MCP](../specs/mcp.md)和[架构](../specs/architecture.md)。
+
+## 8. 正式发布结果
+
+2026-12-03，GitHub 已公开发布 `v261203.1`。签名标签指向 `3c9bc97305fa1e04bd5e5847b21e2385a43ea98c`。GitHub 对发布范围内三个英文提交和标签均返回签名有效。23 个历史标签逐个与选定提交核对一致。[GitHub Release](https://github.com/ahajerry/tj-phyExpReport/releases/tag/v261203.1) · [主分支验收](https://github.com/ahajerry/tj-phyExpReport/actions/runs/47037230906) · [发布验收](https://github.com/ahajerry/tj-phyExpReport/actions/runs/47037230562)
+
+- GHCR 镜像支持匿名拉取。Linux amd64 摘要为 `sha256:46d7563a141ea8c3a73929beb6bd8dd60d8d0d2f7fd853a543363ae9dc390b3c`。
+- 下载公开附件并通过 `SHA256SUMS` 校验。DSH ZIP 内的四个文件与标签中的源码逐字节相同。加载 89,439,612 字节的离线镜像归档后，86 个 PDF 和源码的断网复编、10 个导入样本均再次通过。归档和 GHCR 镜像的十个文件系统层摘要逐项一致。
+- 删除已停止的旧容器、QA 与冷构建镜像、两个空的项目网络和 19 条项目构建记录。BuildKit 回收 15.1 GB。最终本机仅有一个 273.5 MB 的正式镜像、零个容器、零构建缓存，原具名卷 `tj-phyexpreport_report-data` 保留。
+- 仓库工作流已启用提交及标签签名检查。发布时当前 GitHub 账号只有写入权限，创建 `main` 的 `required_signatures` 规则返回 HTTP 404，服务端拒绝未签名推送的设置仍需仓库管理员启用。
