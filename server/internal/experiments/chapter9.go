@@ -14,6 +14,7 @@ var chapter9JSON []byte
 
 type chapter9Field struct {
 	ID, Label, Group          string
+	AllowBlank                bool
 	Count, MinCount, MaxCount int
 	Min, MinExclusive         *D
 }
@@ -54,7 +55,9 @@ func calculateChapter9(f map[string]string, p domain.Payload) {
 		}
 		groups[field.Group] = len(raw)
 		for i, x := range raw {
-			d[field.ID] = append(d[field.ID], number(x))
+			if !field.AllowBlank {
+				d[field.ID] = append(d[field.ID], number(x))
+			}
 			f[fmt.Sprintf("%s_%02d", field.ID, i+1)] = strings.TrimSpace(string(x))
 		}
 	}
@@ -150,8 +153,8 @@ func calculateChapter9(f map[string]string, p domain.Payload) {
 		xrayDiffraction(f, d, params)
 	case "photoelectric-effect":
 		photoelectric(f, d, params)
-	case "solid-ultrasound", "solid-ultrasound-advanced":
-		solidUltrasound(f, d, params)
+	case domain.UltrasoundID:
+		solidUltrasound(f, d, params, p.Data["defect_bottom_echo_us"])
 	case "string-vibration":
 		stringVibration(f, d, params)
 	case "simple-pendulum":

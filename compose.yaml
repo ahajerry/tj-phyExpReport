@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: phyexp-report:local
+    image: ${REPORT_IMAGE:-phyexp-report:local}
     restart: unless-stopped
     init: true
     ports:

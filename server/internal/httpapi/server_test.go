@@ -100,6 +100,11 @@ func TestAPIQueueOwnershipQuotaAndRestart(t *testing.T) {
 	if request("GET", "/api/reports/jobs/"+job.ID+"/source", nil, nil).Code != 404 {
 		t.Fatal("source leaked")
 	}
+	statistics := request("GET", "/api/stats", nil, nil)
+	var summary storage.Statistics
+	if err := json.Unmarshal(statistics.Body.Bytes(), &summary); err != nil || summary.Total.PDF != 1 || summary.Total.SourceDownloads != 1 || summary.Total.Submitted != 1 || summary.Total.Done != 1 || summary.Total.Sources["web"] != 1 {
+		t.Fatal(statistics.Body, err)
+	}
 	if e = q.Close(); e != nil {
 		t.Fatal(e)
 	}

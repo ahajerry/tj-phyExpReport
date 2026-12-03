@@ -16,14 +16,15 @@ import (
 var catalogJSON []byte
 
 type catalogField struct {
-	ID       string `json:"id"`
-	Label    string `json:"label"`
-	Count    int    `json:"count"`
-	MinCount int    `json:"minCount"`
-	Group    string `json:"group"`
-	MaxCount int    `json:"maxCount"`
-	Optional bool   `json:"optional"`
-	Initial  string `json:"initial"`
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Count      int    `json:"count"`
+	MinCount   int    `json:"minCount"`
+	Group      string `json:"group"`
+	MaxCount   int    `json:"maxCount"`
+	AllowBlank bool   `json:"allowBlank"`
+	Optional   bool   `json:"optional"`
+	Initial    string `json:"initial"`
 }
 
 type catalogEntry struct {
@@ -99,6 +100,12 @@ func (e catalogEntry) flatPayload(raw json.RawMessage, info map[string]string) (
 	if len(raw) > 64<<10 || json.Unmarshal(raw, &fields) != nil || fields == nil {
 		return p, fmt.Errorf("实验数据须为不超过 64 KiB 的 JSON 对象")
 	}
+	if rawRecords, ok := fields["ultrasoundRecords"]; ok && e.ID == domain.UltrasoundID {
+		if err := json.Unmarshal(rawRecords, &p.UltrasoundRecords); err != nil {
+			return p, fmt.Errorf("采集记录格式有误: %w", err)
+		}
+		delete(fields, "ultrasoundRecords")
+	}
 	for _, field := range e.Measurements {
 		var values []domain.Scalar
 		if value, ok := fields[field.ID]; ok {
@@ -106,6 +113,8 @@ func (e catalogEntry) flatPayload(raw json.RawMessage, info map[string]string) (
 				return p, fmt.Errorf("%s必须是读数数组", field.Label)
 			}
 			delete(fields, field.ID)
+		} else if !field.Optional {
+			return p, fmt.Errorf("缺少读数字段 %s", field.Label)
 		}
 		if e.ID == "millikan" {
 			if !(field.Optional && len(values) == 0) && (len(values) < 12 || len(values) > field.Count) {
@@ -119,7 +128,7 @@ func (e catalogEntry) flatPayload(raw json.RawMessage, info map[string]string) (
 			return p, fmt.Errorf("%s需要 %d 个读数", field.Label, field.Count)
 		}
 		for i, value := range values {
-			reading, err := readingText(value, 0, field.Optional || e.ID == "millikan")
+			reading, err := readingText(value, 0, field.AllowBlank || field.Optional || e.ID == "millikan")
 			if err != nil {
 				return p, fmt.Errorf("%s第 %d 项%s", field.Label, i+1, err)
 			}
@@ -131,6 +140,9 @@ func (e catalogEntry) flatPayload(raw json.RawMessage, info map[string]string) (
 		p.Data[field.ID] = values
 	}
 	for _, field := range e.Parameters {
+		if _, ok := fields[field.ID]; !ok && e.ID == domain.UltrasoundID {
+			return p, fmt.Errorf("缺少参数 %s", field.Label)
+		}
 		value := domain.Scalar(field.Initial)
 		if input, ok := fields[field.ID]; ok {
 			if bytes.Equal(input, []byte("null")) || json.Unmarshal(input, &value) != nil {

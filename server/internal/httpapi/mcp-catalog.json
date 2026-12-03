@@ -584,232 +584,153 @@
     "ocrPrompt": "请识别随附图片中的「透镜焦距的测量」原始实验数据。只输出下列计算所需字段，所有字段放在同一个 JSON 对象中。\n- single_object（物距像距法物屏位置，mm，3 个）使用数组\n- single_lens（物距像距法透镜位置，mm，3 个）使用数组\n- single_image（物距像距法像屏位置，mm，3 个）使用数组\n- bessel_object（共轭法物屏位置，mm，3 个）使用数组\n- bessel_image（共轭法像屏位置，mm，3 个）使用数组\n- bessel_lens_large（共轭法成大像时透镜位置，mm，3 个）使用数组\n- bessel_lens_small（共轭法成小像时透镜位置，mm，3 个）使用数组\n- auto_object（自准直法物屏位置，mm，3 个）使用数组\n- auto_lens（自准直法透镜位置，mm，3 个）使用数组\n读数按测量顺序排列。数值写成字符串，按列出的单位填写，保留原始精度和末尾零。只做必要的单位换算，禁止推算、猜测或补造数值。图中缺失的值留空，导入前由用户补齐。只返回 JSON。\n按下面的格式输出。数组长度以上述说明为准，示例数值须替换。\n{\n  \"single_object\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"single_lens\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"single_image\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"bessel_object\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"bessel_image\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"bessel_lens_large\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"bessel_lens_small\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"auto_object\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"auto_lens\": [\n    \"1.00\",\n    \"2.00\"\n  ]\n}"
   },
   {
-    "id": "solid-ultrasound",
-    "title": "固体声速测量及内部缺陷检测（9.4）",
-    "note": "课程 9.4 与 9.43 的同套讲义。钢用相邻底面回波间隔测纵波声速，有机玻璃用两种厚度的一次回波时间之差消除系统延时。钢试块标定的平均声速和系统延时用于横穿孔定位。注意回波间隔不等于第二次回波的绝对时刻；保持探头和仪器设置一致。",
+    "id": "solid-ultrasound-defects",
+    "title": "固体声速测量及内部缺陷检测",
+    "note": "钢、铝用相邻底面回波间隔测纵波声速，有机玻璃用两厚度法。保持钢标定与横穿孔定位的仪器设置、取点方法一致。分别填写实际读数，选填实测幅度及波形附件。",
     "measurements": [
       {
         "id": "steel_thickness_mm",
         "label": "钢试样厚度 d",
         "unit": "mm",
-        "group": "钢：低衰减材料",
-        "count": 3,
-        "minCount": 3,
+        "group": "钢",
+        "count": 1,
+        "minCount": 1,
         "maxCount": 60
       },
       {
-        "id": "steel_first_us",
-        "label": "发射至第一次底面回波 t₁",
+        "id": "steel_first_bottom_us",
+        "label": "发射至首次底面回波 T₁",
         "unit": "μs",
-        "group": "钢：低衰减材料",
-        "count": 3,
-        "minCount": 3,
+        "group": "钢",
+        "count": 1,
+        "minCount": 1,
         "maxCount": 60
       },
       {
-        "id": "steel_interval_us",
-        "label": "相邻底面回波间隔 t₂",
+        "id": "steel_bottom_interval_us",
+        "label": "相邻底面回波间隔 ΔT",
         "unit": "μs",
-        "group": "钢：低衰减材料",
-        "count": 3,
-        "minCount": 3,
+        "group": "钢",
+        "count": 1,
+        "minCount": 1,
+        "maxCount": 60
+      },
+      {
+        "id": "aluminum_thickness_mm",
+        "label": "铝试样厚度 d",
+        "unit": "mm",
+        "group": "铝",
+        "count": 1,
+        "minCount": 1,
+        "maxCount": 60
+      },
+      {
+        "id": "aluminum_first_bottom_us",
+        "label": "发射至首次底面回波 T₁",
+        "unit": "μs",
+        "group": "铝",
+        "count": 1,
+        "minCount": 1,
+        "maxCount": 60
+      },
+      {
+        "id": "aluminum_bottom_interval_us",
+        "label": "相邻底面回波间隔 ΔT",
+        "unit": "μs",
+        "group": "铝",
+        "count": 1,
+        "minCount": 1,
         "maxCount": 60
       },
       {
         "id": "organic_thickness_1_mm",
-        "label": "有机玻璃厚度 d₁",
+        "label": "第一阶梯厚度 d₁",
         "unit": "mm",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
+        "group": "有机玻璃",
+        "count": 1,
+        "minCount": 1,
+        "maxCount": 60
+      },
+      {
+        "id": "organic_first_bottom_1_us",
+        "label": "厚度 d₁ 的首个底面回波声时",
+        "unit": "μs",
+        "group": "有机玻璃",
+        "count": 1,
+        "minCount": 1,
         "maxCount": 60
       },
       {
         "id": "organic_thickness_2_mm",
-        "label": "有机玻璃厚度 d₂",
+        "label": "第二阶梯厚度 d₂",
         "unit": "mm",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
+        "group": "有机玻璃",
+        "count": 1,
+        "minCount": 1,
         "maxCount": 60
       },
       {
-        "id": "organic_first_1_us",
-        "label": "d₁ 对应一次回波 t₁",
+        "id": "organic_first_bottom_2_us",
+        "label": "厚度 d₂ 的首个底面回波声时",
         "unit": "μs",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "organic_first_2_us",
-        "label": "d₂ 对应一次回波 t₂",
-        "unit": "μs",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
+        "group": "有机玻璃",
+        "count": 1,
+        "minCount": 1,
         "maxCount": 60
       },
       {
         "id": "defect_thickness_mm",
-        "label": "含孔试块厚度",
+        "label": "含孔钢块实测厚度 D",
         "unit": "mm",
         "group": "钢中横穿孔定位",
-        "count": 3,
+        "count": 1,
         "minCount": 1,
         "maxCount": 60
       },
       {
         "id": "defect_echo_us",
-        "label": "发射至缺陷回波时刻",
+        "label": "发射至缺陷回波声时",
         "unit": "μs",
         "group": "钢中横穿孔定位",
-        "count": 3,
+        "count": 1,
         "minCount": 1,
         "maxCount": 60
       },
       {
-        "id": "bottom_echo_us",
-        "label": "发射至底面回波时刻",
+        "id": "defect_bottom_echo_us",
+        "label": "发射至底面回波声时（未辨认留空）",
         "unit": "μs",
         "group": "钢中横穿孔定位",
-        "count": 3,
+        "count": 1,
         "minCount": 1,
-        "maxCount": 60
+        "maxCount": 60,
+        "allowBlank": true
       }
     ],
     "parameters": [
       {
-        "id": "steel_reference_ms",
+        "id": "steel_reference_speed_m_s",
         "label": "钢纵波参考声速",
         "unit": "m/s",
         "initial": "5900",
         "minExclusive": 0
       },
       {
-        "id": "organic_reference_ms",
+        "id": "aluminum_reference_speed_m_s",
+        "label": "铝纵波参考声速",
+        "unit": "m/s",
+        "initial": "6320",
+        "minExclusive": 0
+      },
+      {
+        "id": "organic_reference_speed_m_s",
         "label": "有机玻璃纵波参考声速",
         "unit": "m/s",
         "initial": "2700",
         "minExclusive": 0
       }
     ],
-    "ocrPrompt": "请识别随附图片中的「固体声速测量及内部缺陷检测（9.4）」原始实验数据。只输出下列计算所需字段，所有字段放在同一个 JSON 对象中。\n- steel_thickness_mm（钢试样厚度 d，mm，3 至 60 个，同组「钢：低衰减材料」各列等长）使用数组\n- steel_first_us（发射至第一次底面回波 t₁，μs，3 至 60 个，同组「钢：低衰减材料」各列等长）使用数组\n- steel_interval_us（相邻底面回波间隔 t₂，μs，3 至 60 个，同组「钢：低衰减材料」各列等长）使用数组\n- organic_thickness_1_mm（有机玻璃厚度 d₁，mm，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- organic_thickness_2_mm（有机玻璃厚度 d₂，mm，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- organic_first_1_us（d₁ 对应一次回波 t₁，μs，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- organic_first_2_us（d₂ 对应一次回波 t₂，μs，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- defect_thickness_mm（含孔试块厚度，mm，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- defect_echo_us（发射至缺陷回波时刻，μs，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- bottom_echo_us（发射至底面回波时刻，μs，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- steel_reference_ms（钢纵波参考声速，m/s）使用单个数值字符串\n- organic_reference_ms（有机玻璃纵波参考声速，m/s）使用单个数值字符串\n读数按测量顺序排列。数值写成字符串，按列出的单位填写，保留原始精度和末尾零。只做必要的单位换算，禁止推算、猜测或补造数值。图中缺失的值留空，导入前由用户补齐。只返回 JSON。\n按下面的格式输出。数组长度以上述说明为准，示例数值须替换。\n{\n  \"steel_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_first_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_interval_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_thickness_1_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_thickness_2_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_first_1_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_first_2_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_echo_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"bottom_echo_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_reference_ms\": \"1.00\",\n  \"organic_reference_ms\": \"1.00\"\n}"
-  },
-  {
-    "id": "solid-ultrasound-advanced",
-    "title": "固体声速测量及内部缺陷检测（9.43）",
-    "note": "课程 9.4 与 9.43 的同套讲义。钢用相邻底面回波间隔测纵波声速，有机玻璃用两种厚度的一次回波时间之差消除系统延时。钢试块标定的平均声速和系统延时用于横穿孔定位。注意回波间隔不等于第二次回波的绝对时刻；保持探头和仪器设置一致。",
-    "measurements": [
-      {
-        "id": "steel_thickness_mm",
-        "label": "钢试样厚度 d",
-        "unit": "mm",
-        "group": "钢：低衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "steel_first_us",
-        "label": "发射至第一次底面回波 t₁",
-        "unit": "μs",
-        "group": "钢：低衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "steel_interval_us",
-        "label": "相邻底面回波间隔 t₂",
-        "unit": "μs",
-        "group": "钢：低衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "organic_thickness_1_mm",
-        "label": "有机玻璃厚度 d₁",
-        "unit": "mm",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "organic_thickness_2_mm",
-        "label": "有机玻璃厚度 d₂",
-        "unit": "mm",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "organic_first_1_us",
-        "label": "d₁ 对应一次回波 t₁",
-        "unit": "μs",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "organic_first_2_us",
-        "label": "d₂ 对应一次回波 t₂",
-        "unit": "μs",
-        "group": "有机玻璃：高衰减材料",
-        "count": 3,
-        "minCount": 3,
-        "maxCount": 60
-      },
-      {
-        "id": "defect_thickness_mm",
-        "label": "含孔试块厚度",
-        "unit": "mm",
-        "group": "钢中横穿孔定位",
-        "count": 3,
-        "minCount": 1,
-        "maxCount": 60
-      },
-      {
-        "id": "defect_echo_us",
-        "label": "发射至缺陷回波时刻",
-        "unit": "μs",
-        "group": "钢中横穿孔定位",
-        "count": 3,
-        "minCount": 1,
-        "maxCount": 60
-      },
-      {
-        "id": "bottom_echo_us",
-        "label": "发射至底面回波时刻",
-        "unit": "μs",
-        "group": "钢中横穿孔定位",
-        "count": 3,
-        "minCount": 1,
-        "maxCount": 60
-      }
-    ],
-    "parameters": [
-      {
-        "id": "steel_reference_ms",
-        "label": "钢纵波参考声速",
-        "unit": "m/s",
-        "initial": "5900",
-        "minExclusive": 0
-      },
-      {
-        "id": "organic_reference_ms",
-        "label": "有机玻璃纵波参考声速",
-        "unit": "m/s",
-        "initial": "2700",
-        "minExclusive": 0
-      }
-    ],
-    "ocrPrompt": "请识别随附图片中的「固体声速测量及内部缺陷检测（9.43）」原始实验数据。只输出下列计算所需字段，所有字段放在同一个 JSON 对象中。\n- steel_thickness_mm（钢试样厚度 d，mm，3 至 60 个，同组「钢：低衰减材料」各列等长）使用数组\n- steel_first_us（发射至第一次底面回波 t₁，μs，3 至 60 个，同组「钢：低衰减材料」各列等长）使用数组\n- steel_interval_us（相邻底面回波间隔 t₂，μs，3 至 60 个，同组「钢：低衰减材料」各列等长）使用数组\n- organic_thickness_1_mm（有机玻璃厚度 d₁，mm，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- organic_thickness_2_mm（有机玻璃厚度 d₂，mm，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- organic_first_1_us（d₁ 对应一次回波 t₁，μs，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- organic_first_2_us（d₂ 对应一次回波 t₂，μs，3 至 60 个，同组「有机玻璃：高衰减材料」各列等长）使用数组\n- defect_thickness_mm（含孔试块厚度，mm，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- defect_echo_us（发射至缺陷回波时刻，μs，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- bottom_echo_us（发射至底面回波时刻，μs，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- steel_reference_ms（钢纵波参考声速，m/s）使用单个数值字符串\n- organic_reference_ms（有机玻璃纵波参考声速，m/s）使用单个数值字符串\n读数按测量顺序排列。数值写成字符串，按列出的单位填写，保留原始精度和末尾零。只做必要的单位换算，禁止推算、猜测或补造数值。图中缺失的值留空，导入前由用户补齐。只返回 JSON。\n按下面的格式输出。数组长度以上述说明为准，示例数值须替换。\n{\n  \"steel_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_first_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_interval_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_thickness_1_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_thickness_2_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_first_1_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_first_2_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_echo_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"bottom_echo_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_reference_ms\": \"1.00\",\n  \"organic_reference_ms\": \"1.00\"\n}"
+    "ocrPrompt": "请识别随附图片中的「固体声速测量及内部缺陷检测」原始实验数据。只输出下列计算所需字段，所有字段放在同一个 JSON 对象中。\n- steel_thickness_mm（钢试样厚度 d，mm，1 至 60 个，同组「钢」各列等长）使用数组\n- steel_first_bottom_us（发射至首次底面回波 T₁，μs，1 至 60 个，同组「钢」各列等长）使用数组\n- steel_bottom_interval_us（相邻底面回波间隔 ΔT，μs，1 至 60 个，同组「钢」各列等长）使用数组\n- aluminum_thickness_mm（铝试样厚度 d，mm，1 至 60 个，同组「铝」各列等长）使用数组\n- aluminum_first_bottom_us（发射至首次底面回波 T₁，μs，1 至 60 个，同组「铝」各列等长）使用数组\n- aluminum_bottom_interval_us（相邻底面回波间隔 ΔT，μs，1 至 60 个，同组「铝」各列等长）使用数组\n- organic_thickness_1_mm（第一阶梯厚度 d₁，mm，1 至 60 个，同组「有机玻璃」各列等长）使用数组\n- organic_first_bottom_1_us（厚度 d₁ 的首个底面回波声时，μs，1 至 60 个，同组「有机玻璃」各列等长）使用数组\n- organic_thickness_2_mm（第二阶梯厚度 d₂，mm，1 至 60 个，同组「有机玻璃」各列等长）使用数组\n- organic_first_bottom_2_us（厚度 d₂ 的首个底面回波声时，μs，1 至 60 个，同组「有机玻璃」各列等长）使用数组\n- defect_thickness_mm（含孔钢块实测厚度 D，mm，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- defect_echo_us（发射至缺陷回波声时，μs，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- defect_bottom_echo_us（发射至底面回波声时（未辨认留空），μs，1 至 60 个，同组「钢中横穿孔定位」各列等长）使用数组\n- steel_reference_speed_m_s（钢纵波参考声速，m/s）使用单个数值字符串\n- aluminum_reference_speed_m_s（铝纵波参考声速，m/s）使用单个数值字符串\n- organic_reference_speed_m_s（有机玻璃纵波参考声速，m/s）使用单个数值字符串\n钢、铝的相邻底面回波间隔等于第二次绝对声时减第一次。未辨认的缺陷组底波填空字符串或 null。可选 ultrasoundRecords.settings 按 steel/aluminum/organic 记录 software、comparisonLevelV、pickMethod、timeGateUs、amplitudeGateUs、note。ultrasoundRecords.echoes[] 可填 group、从 1 起的 row、kind、实测 amplitudeV 或从 1 起的 attachment 及 note。钢/铝 kind 为 firstBottom 或 secondBottom；有机玻璃为 bottomD1 或 bottomD2；defect 为 defect 或 bottom。\n读数按测量顺序排列。数值写成字符串，按列出的单位填写，保留原始精度和末尾零。只做必要的单位换算，禁止推算、猜测或补造数值。图中缺失的值留空，导入前由用户补齐。只返回 JSON。\n按下面的格式输出。数组长度以上述说明为准，示例数值须替换。\n{\n  \"steel_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_first_bottom_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_bottom_interval_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"aluminum_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"aluminum_first_bottom_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"aluminum_bottom_interval_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_thickness_1_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_first_bottom_1_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_thickness_2_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"organic_first_bottom_2_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_thickness_mm\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_echo_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"defect_bottom_echo_us\": [\n    \"1.00\",\n    \"2.00\"\n  ],\n  \"steel_reference_speed_m_s\": \"1.00\",\n  \"aluminum_reference_speed_m_s\": \"1.00\",\n  \"organic_reference_speed_m_s\": \"1.00\"\n}"
   },
   {
     "id": "string-vibration",

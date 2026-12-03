@@ -8,4 +8,4 @@
 
 理由：只保留约 18 MB 字体即可恢复原字形，无需重新安装 TeX。仓库保存字体避免下载源变化或系统同名字体影响构建；构建时下载固定字体会增加外部依赖。Latin Modern Math 可供 Typst 使用，并接近原 Computer Modern；两种数学引擎和自动断行仍有差异。
 
-影响：仓库增大，但镜像不再安装整套 Noto CJK；本地与 Docker 使用同一字体目录。源码 ZIP 继续不附带字体，说明改为取得仓库固定字体后离线编译。字体和模板变化必须重新验收，页数相同不能替代视觉检查。当前参数只在 [报告契约](../specs/reports.md) 定义，实施证据见 [计划](../plans/2026-10-31-typst-layout-parity.md)。
+影响：仓库增大，但镜像不再安装整套 Noto CJK；本地与 Docker 使用同一字体目录。源码 ZIP 继续不附带字体，说明改为取得仓库固定字体后离线编译。字体和模板变化必须重新验收，页数相同不能替代视觉检查。当前参数只在 [报告契约](../specs/reports.md) 定义，实施证据见 [当时的验收记录](https://github.com/ahajerry/tj-phyExpReport/blob/7f0e440/docs/plans/2026-10-31-typst-layout-parity.md)。

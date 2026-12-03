@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
-import { World } from "./character-ocean/world"
 import { AsciiRenderer } from "./character-ocean/renderer"
+import { World } from "./character-ocean/world"
 import "./character-ocean.css"
 
 export function CharacterOceanHome() {
@@ -20,7 +20,7 @@ export function CharacterOceanHome() {
     const step = 1 / 60
     const draw = () => renderer.render(world)
     const animate = (now: number) => {
-      accumulator += Math.min((now - last) / 1000, .1) * .65
+      accumulator += Math.min((now - last) / 1000, 0.1) * 0.65
       last = now
       let steps = 0
       while (accumulator >= step && steps < 4) {
@@ -46,7 +46,10 @@ export function CharacterOceanHome() {
       if (world.time < 2) for (let i = 0; i < 120; i++) world.step(step)
       draw()
     }
-    const onMotion = () => { draw(); schedule() }
+    const onMotion = () => {
+      draw()
+      schedule()
+    }
     const resizeObserver = new ResizeObserver(resize)
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
@@ -73,7 +76,7 @@ export function CharacterOceanHome() {
   }, [])
   return (
     <section className="character-ocean-home" aria-labelledby="ocean-home-title" lang="zh-CN">
-      <canvas ref={canvasRef} aria-hidden="true" />
+      <canvas ref={canvasRef} inert aria-hidden="true" tabIndex={-1} />
       <h1 id="ocean-home-title">全自动大物实验</h1>
     </section>
   )

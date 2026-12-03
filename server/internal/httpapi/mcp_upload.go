@@ -68,10 +68,11 @@ func (s *reportMCP) upload(w http.ResponseWriter, r *http.Request, user string) 
 			return
 		}
 	case "image":
-		if render.ImageExtension(data) == "" {
-			apiError(w, http.StatusBadRequest, fmt.Errorf("不支持的图片格式"))
+		if err := render.ValidateJPEG(r.Context(), data); err != nil {
+			apiError(w, http.StatusBadRequest, err)
 			return
 		}
+		ext = ".jpg"
 	}
 	file := mcpUpload{user: user, kind: kind, name: "upload" + ext, data: data, expires: time.Now().Add(15 * time.Minute)}
 	id, ok := s.storeUpload(file)

@@ -21,8 +21,6 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-legacy/assets/
-/legacy/doubao-2026-11-20/
 .report-data/
 # Local interactive report maintenance tool
 scripts/report_index.py

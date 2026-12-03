@@ -33,7 +33,7 @@ services:
 
 ## DSH 端
 
-安装技能后直接提出生成报告需求。首次使用会访问 `https://lab.tongji.sh`，自动开通匿名身份，并为当前 profile 安装 MCP 客户端和写入托管配置。允许技能脚本访问 DSH profile 目录和站点。如果当前会话还没加载 MCP 工具，重启该 profile。访客令牌保存在 `$DSH_HOME/phyexp-report.json`（默认 `~/.dsh/phyexp-report.json`）。保留该文件即可在同一 DSH Host 的不同 profile 访问自己的报告。
+从仓库复制 `.dsh/skills/phyexp-report/` 至 DSH 的技能目录后即可提出生成报告需求。如需分发 ZIP，可在仓库根目录执行 `git archive --format=zip --prefix=phyexp-report/ --output=/tmp/phyexp-report.zip HEAD:.dsh/skills/phyexp-report` 打包已提交的技能源码。报告图片上传前应转为最大 3000×3600 的 JPEG。报告完成后请在 24 小时内下载。首次使用会访问 `https://lab.tongji.sh`，自动开通匿名身份，并为当前 profile 安装 MCP 客户端和写入托管配置。允许技能脚本访问 DSH profile 目录和站点。如果当前会话还没加载 MCP 工具，重启该 profile。访客令牌保存在 `$DSH_HOME/phyexp-report.json`（默认 `~/.dsh/phyexp-report.json`）。保留该文件即可在同一 DSH Host 的不同 profile 访问自己的报告。
 
 在本机终端也可以显式配置，例如为 Web profile 执行 `node <技能目录>/scripts/setup.mjs setup web`。需要 Node.js 24+，以及可运行 `dsh plugin` 的 DSH 和 pnpm。
 

@@ -56,7 +56,7 @@ func (q *Queue) GuestPrincipal(ctx context.Context, digest [32]byte) (string, er
 
 func checkGuestQueue(ctx context.Context, tx *sql.Tx, day string) error {
 	var daily, pending int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs WHERE day=? AND user_id GLOB 'guest:*'`, day).Scan(&daily); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(count),0) FROM quota_usage WHERE day=? AND user_id GLOB 'guest:*'`, day).Scan(&daily); err != nil {
 		return err
 	}
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs WHERE status IN ('queued','running') AND user_id GLOB 'guest:*'`).Scan(&pending); err != nil {

@@ -16,12 +16,13 @@
     "coverExperiment": "用波尔共振仪研究物体受迫振动"
   },
   "heat-capacity-ratio": {
-    "pages": 7,
+    "pages": 8,
     "bodyTitle": "空气比热容比的测定",
     "bodyTitleY": 76.67,
     "coverTitleY": 269.33,
     "firstSectionY": 118.67,
-    "coverExperiment": "空气比热容比的测定"
+    "coverExperiment": "空气比热容比的测定",
+    "latexPages": 7
   },
   "millikan": {
     "pages": 9,
@@ -32,28 +33,31 @@
     "coverExperiment": "密立根油滴实验"
   },
   "moment-of-inertia": {
-    "pages": 8,
+    "pages": 9,
     "bodyTitle": "用扭摆法测定物体转动惯量",
     "bodyTitleY": 76.67,
     "coverTitleY": 269.33,
     "firstSectionY": 118.67,
-    "coverExperiment": "用扭摆法测定物体转动惯量"
+    "coverExperiment": "用扭摆法测定物体转动惯量",
+    "latexPages": 8
   },
   "oscilloscope": {
-    "pages": 6,
+    "pages": 7,
     "bodyTitle": "阴极射线示波器",
     "bodyTitleY": 76.67,
     "coverTitleY": 269.33,
     "firstSectionY": 118.67,
-    "coverExperiment": "阴极射线示波器"
+    "coverExperiment": "阴极射线示波器",
+    "latexPages": 6
   },
   "speed-of-sound": {
-    "pages": 6,
+    "pages": 7,
     "bodyTitle": "声速测定",
     "bodyTitleY": 112.67,
     "coverTitleY": 263.33,
     "firstSectionY": 154.0,
-    "coverExperiment": "声速测定"
+    "coverExperiment": "声速测定",
+    "latexPages": 6
   },
   "young-modulus": {
     "pages": 9,

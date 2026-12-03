@@ -18,6 +18,8 @@ import (
 
 type Renderer struct{ TemplateDir, WorkDir, FontDir string }
 
+var jobDirName = regexp.MustCompile("^[0-9a-f]{32}$")
+
 var assetRE = regexp.MustCompile(`image\("([^"\n]+)"`)
 
 func (r Renderer) Render(ctx context.Context, p domain.Payload, archive string, progress func(int, string)) (domain.ReportArtifacts, error) {
@@ -50,7 +52,16 @@ func (r Renderer) Render(ctx context.Context, p domain.Payload, archive string, 
 	if err = os.MkdirAll(r.WorkDir, 0700); err != nil {
 		return result, err
 	}
-	work, err := os.MkdirTemp(r.WorkDir, p.ExperimentID+"-")
+	// A job-owned parent lets the expiry worker retry removal of interrupted work.
+	parent := r.WorkDir
+	if id := filepath.Base(archive); jobDirName.MatchString(id) {
+		parent = filepath.Join(parent, id)
+		if err = os.MkdirAll(parent, 0700); err != nil {
+			return result, err
+		}
+		defer os.Remove(parent)
+	}
+	work, err := os.MkdirTemp(parent, p.ExperimentID+"-")
 	if err != nil {
 		return result, err
 	}
@@ -109,7 +120,9 @@ func (r Renderer) Render(ctx context.Context, p domain.Payload, archive string, 
 		args = append(args, "--ignore-system-fonts", "--font-path", r.FontDir)
 	}
 	args = append(args, "report.typ", "report.pdf")
+	compileStart := time.Now()
 	diagnostics, err := run(ctx, work, 120*time.Second, "typst", args...)
+	result.CompileDuration = time.Since(compileStart)
 	if err != nil {
 		return result, err
 	}
@@ -128,7 +141,7 @@ func (r Renderer) Render(ctx context.Context, p domain.Payload, archive string, 
 	progress(85, "正在打包 Typst 源码")
 	result.SourceZIP, err = sourceZIP(ctx, work, files)
 	if err != nil {
-		return domain.ReportArtifacts{}, err
+		return result, err
 	}
 	progress(95, "正在保存 PDF 与源码")
 	return result, nil

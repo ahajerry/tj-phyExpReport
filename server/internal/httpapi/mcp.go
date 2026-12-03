@@ -438,7 +438,7 @@ func (s *reportMCP) submit(ctx context.Context, user string, raw json.RawMessage
 		}
 		images = append(images, im)
 	}
-	if err := validateReport(payload); err != nil {
+	if err := validateReport(payload, len(images)); err != nil {
 		return nil, invalidInput(err)
 	}
 	job, err = s.web.Queue.CreateRequest(ctx, user, args.RequestID, fingerprint, payload, images)
@@ -498,16 +498,5 @@ func (s *reportMCP) download(w http.ResponseWriter, r *http.Request, user string
 		apiError(w, http.StatusNotFound, storage.ErrNotFound)
 		return
 	}
-	download, contentType := s.web.Queue.Download, "application/pdf"
-	if kind == "source" {
-		download, contentType = s.web.Queue.DownloadSource, "application/zip"
-	}
-	job, path, err := download(r.Context(), id, user)
-	if err != nil {
-		apiError(w, http.StatusNotFound, fmt.Errorf("报告尚未生成或任务不存在"))
-		return
-	}
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, artifact(id, job.ExperimentID, kind).Filename))
-	http.ServeFile(w, r, path)
+	s.web.downloadArtifact(w, r, id, user, kind)
 }

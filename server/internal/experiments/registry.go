@@ -81,6 +81,7 @@ func Calculate(input domain.Payload) (fields map[string]string, normalized domai
 	p := clone(input)
 	normalize(&p)
 	normalized = p
+	validateUltrasoundRecords(p)
 	f := map[string]string{}
 	for k, v := range p.ReportInfo {
 		if k != "student" && k != "student_id" && k != "group" && k != "date" && !(p.ExperimentID == "speed-of-sound" && k == "partner") {

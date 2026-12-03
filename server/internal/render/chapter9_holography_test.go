@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/png"
+	"image/jpeg"
 	"io"
 	"os"
 	"path/filepath"
@@ -18,7 +18,7 @@ import (
 
 func TestHolographyStageImages(t *testing.T) {
 	if os.Getenv("REPORT_TEST_PDF") != "1" {
-		t.Skip("requires Typst and image converter")
+		t.Skip("requires Typst")
 	}
 	raw, err := os.ReadFile("../../testdata/chapter9-reference.json")
 	if err != nil {
@@ -47,10 +47,10 @@ func TestHolographyStageImages(t *testing.T) {
 			}
 		}
 		var b bytes.Buffer
-		if err = png.Encode(&b, im); err != nil {
+		if err = jpeg.Encode(&b, im, nil); err != nil {
 			t.Fatal(err)
 		}
-		if err = os.WriteFile(filepath.Join(archive, fmt.Sprintf("stage-%02d.png", i+1)), b.Bytes(), 0600); err != nil {
+		if err = os.WriteFile(filepath.Join(archive, fmt.Sprintf("stage-%02d.jpg", i+1)), b.Bytes(), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -2,7 +2,21 @@
 
 配置默认值只在 [架构 spec](../specs/architecture.md) 定义；数据内容见 [API spec](../specs/api.md)。生产使用 Dockerfile 最终目标与 compose.yaml，日常开发见 [开发指南](development.md)。
 
-## 新部署
+## 使用 Release 镜像部署
+
+从 [GitHub Releases](https://github.com/ahajerry/tj-phyExpReport/releases) 下载同一版本的镜像归档、DSH ZIP 和 SHA256SUMS。以 Linux amd64 的 v261203.1 为例，在包含该版本 compose.yaml 的目录执行：
+
+```bash
+sha256sum --check SHA256SUMS
+docker load --input phyexp-report-v261203.1-linux-amd64.tar.gz
+export REPORT_IMAGE=ghcr.io/ahajerry/tj-phyexpreport:v261203.1
+docker compose up -d --no-build --pull never
+docker compose ps
+```
+
+也可用 Release 正文的摘要命令拉取镜像，并将 `REPORT_IMAGE` 设为同一摘要引用。持续使用该版本时可把 `REPORT_IMAGE` 写入 Compose 的 `.env`。升级已有部署前先按下文排空队列。
+
+## 从源码构建
 
 宿主机需要 Docker Engine 和 Compose v2 或更新版本；无需另装 Go、Node、Typst 或字体。
 
@@ -28,17 +42,16 @@ docker run -d --name phyexp-report --init --restart unless-stopped \
   --cap-drop ALL --pids-limit 128 --memory 2g phyexp-report:local
 ```
 
-## 从 LaTeX 停机切换
+## 从旧实验版本升级
 
-本次不迁移旧报告，也不为旧 PDF 补造源码。使用明确的新 Compose 项目名创建新卷，旧卷保留用于回退。
+提前构建并在临时卷完成隔离验收。在反向代理暂时关闭新任务提交入口（网页的 POST /api/reports/jobs，以及 MCP 的 POST /mcp），让旧实例继续处理已经受理的任务。轮询 `GET /api/reports/session` 中的 `queueAheadIfSubmitted`，待排队和运行中的总数为零后再替换实例。
 
-1. 记录现有项目名、镜像 ID 和端口，备份旧环境与配置。使用下方流程停服备份整个数据卷；不要删除旧容器、镜像或卷。
-2. 构建当前代码并运行隔离验收，成功后安排停机。旧服务停止后，确认公开端口已释放。
-3. 以新项目名启动：`docker compose -p phyexpreport-typst up -d --no-build`。不要把旧卷绑定给新环境。若已有相同项目名，另选未使用名称。
-4. 生成合成报告，检查 PDF、ZIP、归属和重启。确认后切换反向代理到新服务；后续命令始终使用新项目名。
-5. 需要回退时停止新项目，用原项目/原镜像启动旧服务并切回代理；新卷保留供检查。两个版本不能同时连接一个卷。
+```bash
+docker compose up -d --no-build
+docker compose ps
+```
 
-上述是部署操作步骤，本次代码迁移不自动运行生产切换或访问用户 `.report-data/`。已在 Typst 版本上的常规更新可使用同一项目 `up -d --build`，新任务读取新模板，完成报告保留原快照。
+在同一 Compose 项目名下复用数据卷。服务自动迁移期限元数据，每个终态任务在结束 24 小时后到期，历史任务同样按期限清理；下载需在截止前开始。确认健康后恢复入口。只允许一个实例打开同一卷。
 
 ## HTTPS
 
@@ -60,15 +73,15 @@ Dockerfile 为 pnpm、Go 和 apt 提供 BuildKit 缓存；冻结安装复用已�
 | --- | --- |
 | `DOCKER_REGISTRY` | Node、Go、Debian 镜像仓库；可设 `docker.io` |
 | `TYPST_IMAGE` | 官方 GHCR Typst 镜像，版本和摘要固定；换镜像源时保持同一产物 |
-| `NPM_REGISTRY` | Corepack 与 pnpm 下载源 |
+| `NPM_REGISTRY` | pnpm 原生安装包与 JS 包的下载源 |
 | `GOPROXY` | Go 模块代理，保留校验和验证 |
-| `DEBIAN_MIRROR` | Debian 软件源，需带协议 |
+| `DEBIAN_MIRROR` | 仅用于布局检查阶段的 Debian 软件源，需带协议 |
 
 ```bash
 docker build --build-arg DOCKER_REGISTRY=docker.io -t phyexp-report:local .
 ```
 
-基础镜像仓库切换不改变 GHCR 地址或其他软件源。公共镜像是否可用以实际日志为准；代理与网络排错见 [Windows 指南](windows-development.md)。不把个人代理写入 Dockerfile 或锁文件。
+基础镜像仓库切换不改变 GHCR 地址或其他软件源。生产构建默认使用官方国际源，运行镜像无需 apt 安装软件包。使用 BuildKit 的 plain 进度日志可以区分镜像拉取、模块下载和编译时间。
 
 ## 备份和恢复
 
@@ -91,4 +104,4 @@ docker compose -p phyexpreport-typst run --rm -T --no-deps --user 0 --entrypoint
 docker compose -p phyexpreport-typst start app
 ```
 
-不要使用 `down -v` 作为常规停止命令，它会删除持久数据。若报权限错误，检查卷是否可供 UID/GID 10001 写入。PDF 失败查看任务 error 与日志，并检查 `typst --version`、`typst fonts`、`identify -list format`；不要把健康检查通过当作排版通过。
+不要使用 `down -v` 作为常规停止命令，它会删除持久数据。若报权限错误，检查卷是否可供 UID/GID 10001 写入。PDF 失败查看任务 error 与日志，并检查 `typst --version`、`typst fonts --ignore-system-fonts --font-path /usr/share/fonts/phyexp`；不要把健康检查通过当作排版通过。

@@ -1,0 +1,70 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native tests and frontend build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Install locked pnpm
+        run: |
+          node scripts/install-pnpm.mjs
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf /tmp/pnpm.tgz --strip-components=1 -C "$RUNNER_TEMP/bin" package/pnpm
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - name: Check catalogs, samples and form behavior
+        run: |
+          for test in experiment-data chapter9 precision storage preview samples dev; do
+            pnpm run "test:$test"
+          done
+      - run: pnpm build
+      - run: pnpm test:backend
+      - run: pnpm test:backend:race
+
+  containers:
+    name: Production image, PDF and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - run: docker build -t phyexp-report:local .
+      - name: Test all reports and recompile the downloaded sources offline
+        run: node scripts/smoke-docker.mjs
+      - name: Inspect the rendered pages in the layout QA container
+        run: |
+          for pdf in output/docker-smoke/*.pdf; do
+            id=$(basename "$pdf" .pdf)
+            mkdir -p "output/layout-parity/after/$id"
+            cp "$pdf" "output/layout-parity/after/$id/report.pdf"
+          done
+          node scripts/test-layout.mjs
+      - name: Browser and MCP end to end
+        run: node scripts/test-browser-docker.mjs

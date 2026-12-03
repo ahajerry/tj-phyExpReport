@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"phyexp/server/internal/domain"
@@ -25,7 +26,7 @@ func TestLegacyDatabaseAndInterruptedWorker(t *testing.T) {
 	id, user := Token(16), Token(32)
 	p := domain.Payload{ExperimentID: "speed-of-sound"}
 	raw, _ := json.Marshal(p)
-	_, e = db.Exec("INSERT INTO jobs(id,user_id,day,payload,status,stage,created_at) VALUES(?,?,?,?,?,?,?)", id, user, today(), string(raw), "running", "old worker", "2026-10-14T12:00:00")
+	_, e = db.Exec("INSERT INTO jobs(id,user_id,day,payload,status,stage,created_at) VALUES(?,?,?,?,?,?,?)", id, user, statsDay(time.Now()), string(raw), "running", "old worker", "2026-10-14T12:00:00")
 	db.Close()
 	if e != nil {
 		t.Fatal(e)
@@ -81,23 +82,25 @@ func TestLegacyDatabaseAndInterruptedWorker(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	_, path, e := q.Download(context.Background(), id, user)
+	_, path, e := q.OpenArtifact(context.Background(), id, user, "pdf")
 	if e != nil {
 		t.Fatal(e)
 	}
-	b, e := os.ReadFile(path)
+	defer path.Close()
+	b, e := io.ReadAll(path)
 	if e != nil || string(b) != "%PDF-recovered" {
 		t.Fatal(string(b), e)
 	}
-	_, source, e := q.DownloadSource(context.Background(), id, user)
+	_, source, e := q.OpenArtifact(context.Background(), id, user, "source")
 	if e != nil {
 		t.Fatal(e)
 	}
-	b, e = os.ReadFile(source)
+	defer source.Close()
+	b, e = io.ReadAll(source)
 	if e != nil || string(b) != "source snapshot" {
 		t.Fatal(string(b), e)
 	}
-	if _, e = os.Stat(source + ".tmp"); !os.IsNotExist(e) {
+	if _, e = os.Stat(source.Name() + ".tmp"); !os.IsNotExist(e) {
 		t.Fatal("partial source survived recovery", e)
 	}
 }
@@ -177,10 +180,10 @@ func TestArtifactsPublishTogether(t *testing.T) {
 			if job.Status != "failed" {
 				t.Fatalf("incomplete report published: %+v", job)
 			}
-			if _, _, err = q.Download(context.Background(), job.ID, user); err == nil {
+			if _, _, err = q.OpenArtifact(context.Background(), job.ID, user, "pdf"); err == nil {
 				t.Fatal("partial PDF downloadable")
 			}
-			if _, _, err = q.DownloadSource(context.Background(), job.ID, user); err == nil {
+			if _, _, err = q.OpenArtifact(context.Background(), job.ID, user, "source"); err == nil {
 				t.Fatal("partial source downloadable")
 			}
 			for _, suffix := range []string{".pdf", ".pdf.tmp", ".typ.zip.tmp"} {

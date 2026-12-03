@@ -15,12 +15,13 @@ import (
 const TypstVersion = "0.15.1"
 
 type templateData struct {
-	Title  string                     `json:"title"`
-	Fields map[string]string          `json:"fields"`
-	Data   map[string][]domain.Scalar `json:"data"`
-	Plots  map[string][][2]string     `json:"plots"`
-	Tables []domain.Table             `json:"tables"`
-	Images []string                   `json:"images"`
+	UltrasoundRecords *domain.UltrasoundRecords  `json:"ultrasoundRecords,omitempty"`
+	Title             string                     `json:"title"`
+	Fields            map[string]string          `json:"fields"`
+	Data              map[string][]domain.Scalar `json:"data"`
+	Plots             map[string][][2]string     `json:"plots"`
+	Tables            []domain.Table             `json:"tables"`
+	Images            []string                   `json:"images"`
 }
 
 var pointRE = regexp.MustCompile(`\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\)`)
@@ -92,7 +93,7 @@ func DataJSON(fields map[string]string, p domain.Payload, images []string) ([]by
 	if err := ValidateTables(p.SourceTables); err != nil {
 		return nil, err
 	}
-	d := templateData{Title: experiments.Title(p.ExperimentID), Fields: fields, Data: p.Data,
+	d := templateData{UltrasoundRecords: p.UltrasoundRecords, Title: experiments.Title(p.ExperimentID), Fields: fields, Data: p.Data,
 		Plots: map[string][][2]string{}, Tables: []domain.Table{}, Images: append([]string{}, images...)}
 	for _, key := range plotFields[p.ExperimentID] {
 		points, err := parsePoints(fields[key])

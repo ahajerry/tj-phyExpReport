@@ -827,111 +827,53 @@
     },
     "reportInfo": {}
   },
-  "solid-ultrasound": {
-    "experimentId": "solid-ultrasound",
+  "solid-ultrasound-defects": {
+    "experimentId": "solid-ultrasound-defects",
     "data": {
       "steel_thickness_mm": [
-        "40.00",
-        "40.00",
-        "40.00"
+        "29.50"
       ],
-      "steel_first_us": [
-        "18.00",
-        "18.00",
-        "18.00"
+      "steel_first_bottom_us": [
+        "11.00"
       ],
-      "steel_interval_us": [
-        "16.00",
-        "16.00",
-        "16.00"
-      ],
-      "organic_thickness_1_mm": [
-        "30.00",
-        "30.00",
-        "30.00"
-      ],
-      "organic_thickness_2_mm": [
-        "20.00",
-        "20.00",
-        "20.00"
-      ],
-      "organic_first_1_us": [
-        "32.00",
-        "32.00",
-        "32.00"
-      ],
-      "organic_first_2_us": [
-        "22.00",
-        "22.00",
-        "22.00"
-      ],
-      "defect_thickness_mm": [
-        "50.00"
-      ],
-      "defect_echo_us": [
+      "steel_bottom_interval_us": [
         "10.00"
       ],
-      "bottom_echo_us": [
-        "22.00"
+      "aluminum_thickness_mm": [
+        "31.60"
+      ],
+      "aluminum_first_bottom_us": [
+        "12.00"
+      ],
+      "aluminum_bottom_interval_us": [
+        "10.00"
+      ],
+      "organic_thickness_1_mm": [
+        "27.00"
+      ],
+      "organic_first_bottom_1_us": [
+        "21.50"
+      ],
+      "organic_thickness_2_mm": [
+        "13.50"
+      ],
+      "organic_first_bottom_2_us": [
+        "11.50"
+      ],
+      "defect_thickness_mm": [
+        "29.50"
+      ],
+      "defect_echo_us": [
+        "5.00"
+      ],
+      "defect_bottom_echo_us": [
+        "11.00"
       ]
     },
     "parameters": {
-      "steel_reference_ms": "5900",
-      "organic_reference_ms": "2700"
-    },
-    "reportInfo": {}
-  },
-  "solid-ultrasound-advanced": {
-    "experimentId": "solid-ultrasound-advanced",
-    "data": {
-      "steel_thickness_mm": [
-        "40.00",
-        "40.00",
-        "40.00"
-      ],
-      "steel_first_us": [
-        "18.00",
-        "18.00",
-        "18.00"
-      ],
-      "steel_interval_us": [
-        "16.00",
-        "16.00",
-        "16.00"
-      ],
-      "organic_thickness_1_mm": [
-        "30.00",
-        "30.00",
-        "30.00"
-      ],
-      "organic_thickness_2_mm": [
-        "20.00",
-        "20.00",
-        "20.00"
-      ],
-      "organic_first_1_us": [
-        "32.00",
-        "32.00",
-        "32.00"
-      ],
-      "organic_first_2_us": [
-        "22.00",
-        "22.00",
-        "22.00"
-      ],
-      "defect_thickness_mm": [
-        "50.00"
-      ],
-      "defect_echo_us": [
-        "10.00"
-      ],
-      "bottom_echo_us": [
-        "22.00"
-      ]
-    },
-    "parameters": {
-      "steel_reference_ms": "5900",
-      "organic_reference_ms": "2700"
+      "steel_reference_speed_m_s": "5900",
+      "aluminum_reference_speed_m_s": "6320",
+      "organic_reference_speed_m_s": "2700"
     },
     "reportInfo": {}
   },

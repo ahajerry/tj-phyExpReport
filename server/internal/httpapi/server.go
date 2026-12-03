@@ -16,6 +16,7 @@ import (
 	"phyexp/server/internal/experiments"
 	"phyexp/server/internal/storage"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -60,6 +61,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"service": "report-generator", "revision": s.Revision, "backend": "go"})
 		return
 	}
+	if r.Method == "GET" && r.URL.Path == "/api/stats" {
+		s.stats(w, r)
+		return
+	}
+	if r.Method == "POST" && r.URL.Path == "/api/stats/pageviews" {
+		s.pageview(w, r)
+		return
+	}
 	user := ""
 	if c, e := r.Cookie("report_user"); e == nil && tokenRE.MatchString(c.Value) {
 		user = c.Value
@@ -70,7 +79,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" {
 		if r.URL.Path == "/api/reports/session" {
-			v, e := s.Queue.Session(r.Context(), user)
+			var before int64
+			if raw := r.URL.Query().Get("before"); raw != "" {
+				v, err := strconv.ParseInt(raw, 10, 64)
+				if err != nil || v <= 0 {
+					apiError(w, 400, fmt.Errorf("无效任务页游标"))
+					return
+				}
+				before = v
+			}
+			v, e := s.Queue.SessionPage(r.Context(), user, before)
 			if e != nil {
 				apiError(w, 500, e)
 			} else {
@@ -95,20 +113,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if len(parts) == 5 && (parts[4] == "download" || parts[4] == "source") {
-				download := s.Queue.Download
-				contentType, suffix := "application/pdf", "report.pdf"
+				kind := "pdf"
 				if parts[4] == "source" {
-					download = s.Queue.DownloadSource
-					contentType, suffix = "application/zip", "report-source.zip"
+					kind = "source"
 				}
-				j, path, e := download(r.Context(), id, user)
-				if e != nil {
-					apiError(w, 404, fmt.Errorf("报告尚未生成或任务不存在"))
-					return
-				}
-				w.Header().Set("Content-Type", contentType)
-				w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s"`, j.ExperimentID, suffix))
-				http.ServeFile(w, r, path)
+				s.downloadArtifact(w, r, id, user, kind)
 				return
 			}
 		}
@@ -141,7 +150,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			jsonResponse(w, 200, map[string]any{"data": editable.Data, "parameters": editable.Parameters, "reportInfo": editable.ReportInfo})
 			return
 		}
-		e = validateReport(p)
+		e = validateReport(p, len(images))
 		if e != nil {
 			apiError(w, 400, e)
 			return

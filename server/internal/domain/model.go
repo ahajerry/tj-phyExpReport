@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"time"
 )
 
 type Scalar string
@@ -44,12 +45,13 @@ type Table struct {
 	Rows    [][]string `json:"rows"`
 }
 type Payload struct {
-	ExperimentID string              `json:"experimentId"`
-	Data         map[string][]Scalar `json:"data"`
-	Parameters   map[string]Scalar   `json:"parameters"`
-	ReportInfo   map[string]string   `json:"reportInfo,omitempty"`
-	SourceTables []Table             `json:"sourceTables,omitempty"`
-	Geometry     map[string][]Scalar `json:"geometryReadings,omitempty"`
+	UltrasoundRecords *UltrasoundRecords  `json:"ultrasoundRecords,omitempty"`
+	ExperimentID      string              `json:"experimentId"`
+	Data              map[string][]Scalar `json:"data"`
+	Parameters        map[string]Scalar   `json:"parameters"`
+	ReportInfo        map[string]string   `json:"reportInfo,omitempty"`
+	SourceTables      []Table             `json:"sourceTables,omitempty"`
+	Geometry          map[string][]Scalar `json:"geometryReadings,omitempty"`
 }
 
 func Decode(b []byte) (Payload, error) {
@@ -73,24 +75,29 @@ type Image struct {
 // ReportArtifacts are a PDF and its exact editable compilation inputs.
 // A job is complete only after both have been archived.
 type ReportArtifacts struct {
-	PDF       []byte
-	SourceZIP []byte
+	PDF             []byte
+	SourceZIP       []byte
+	CompileDuration time.Duration
 }
 type Job struct {
-	ID           string  `json:"id"`
-	ExperimentID string  `json:"experimentId"`
-	Status       string  `json:"status"`
-	Progress     int     `json:"progress"`
-	Stage        string  `json:"stage"`
-	Error        *string `json:"error"`
-	QueueAhead   int     `json:"queueAhead"`
-	CreatedAt    string  `json:"createdAt"`
-	ImageCount   int     `json:"imageCount"`
+	ID           string     `json:"id"`
+	ExperimentID string     `json:"experimentId"`
+	Status       string     `json:"status"`
+	Progress     int        `json:"progress"`
+	Stage        string     `json:"stage"`
+	Error        *string    `json:"error"`
+	QueueAhead   int        `json:"queueAhead"`
+	CreatedAt    string     `json:"createdAt"`
+	StartedAt    *time.Time `json:"startedAt"`
+	FinishedAt   *time.Time `json:"finishedAt"`
+	ExpiresAt    *time.Time `json:"expiresAt"`
+	ImageCount   int        `json:"imageCount"`
 }
 type Session struct {
 	UserID     string `json:"userId"`
 	DailyLimit int    `json:"dailyLimit"`
 	UsedToday  int    `json:"usedToday"`
 	QueueAhead int    `json:"queueAheadIfSubmitted"`
+	NextBefore int64  `json:"nextBefore,omitempty"`
 	Jobs       []Job  `json:"jobs"`
 }

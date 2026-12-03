@@ -1,0 +1,57 @@
+name: Release
+on:
+  push:
+    tags: ['v[0-9][0-9][0-9][0-9][0-9][0-9].[1-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Verify release tag and notes
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    outputs:
+      complete: ${{ steps.existing.outputs.complete }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check tag, commit, package and changelog
+        run: bash scripts/release-metadata.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/notes.md"
+      - id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if bash scripts/release-complete.sh "$GITHUB_REF_NAME"; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            test "$?" = 1
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  verify:
+    needs: prepare
+    if: needs.prepare.outputs.complete != 'true'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish GHCR image and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release.sh "$GITHUB_REF_NAME"

@@ -1,4 +1,5 @@
-import { chapter9Experiments } from "./chapter9-experiments"
+import { chapter9Experiments } from "./chapter9-experiments.ts"
+
 type ExperimentGroup = { title: string; items: { id: string; title: string }[] }
 
 export const experimentGroups: ExperimentGroup[] = [
@@ -15,7 +16,10 @@ export const experimentGroups: ExperimentGroup[] = [
   { title: "声学实验", items: [{ id: "speed-of-sound", title: "声速测定" }] },
   { title: "光学实验", items: [{ id: "focal-length", title: "透镜焦距的测量" }] },
   { title: "近代物理实验", items: [{ id: "millikan", title: "密立根油滴实验" }] },
-] 
+]
 
-experimentGroups.push({ title: "综合性自选实验", items: chapter9Experiments.map(({ id, title }) => ({ id, title })) })
+experimentGroups.push({
+  title: "综合性自选实验",
+  items: chapter9Experiments.map(({ id, title }) => ({ id, title })),
+})
 export const experimentItems = experimentGroups.flatMap((group) => group.items)

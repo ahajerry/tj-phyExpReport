@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
-import { lstat, mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import { randomBytes, randomUUID } from "node:crypto"
+import { lstat, mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { promisify } from "node:util"
 import { configPath, dshHome, reportCredentials, reportRequest } from "./connection.mjs"
@@ -27,7 +27,7 @@ async function writePrivate(path, contents) {
   try {
     await rename(temp, path)
   } finally {
-    await unlink(temp).catch(error => {
+    await unlink(temp).catch((error) => {
       if (error.code !== "ENOENT") throw error
     })
   }
@@ -48,11 +48,20 @@ async function enrollGuest() {
   return withLock(`${configPath}.lock`, async () => {
     const credentials = await reportCredentials({ allowGuest: true })
     if (!credentials.needsEnrollment) return credentials
-    const config = { ...credentials.config, token: credentials.config.token ?? randomBytes(32).toString("hex"), guestPending: true }
+    const config = {
+      ...credentials.config,
+      token: credentials.config.token ?? randomBytes(32).toString("hex"),
+      guestPending: true,
+    }
     await writePrivate(configPath, JSON.stringify(config) + "\n")
     let response
     try {
-      response = await reportRequest({ ...credentials, authorization: `Bearer ${config.token}` }, "/api/mcp/guest", { method: "POST" }, 10_000)
+      response = await reportRequest(
+        { ...credentials, authorization: `Bearer ${config.token}` },
+        "/api/mcp/guest",
+        { method: "POST" },
+        10_000,
+      )
     } catch {
       throw new Error("无法连接 lab.tongji.sh 完成匿名开通，请检查网络和 HTTPS 证书后重试")
     }
@@ -72,23 +81,30 @@ async function verifyServer(credentials) {
   const send = async (method, params, id) => {
     let response
     try {
-      response = await reportRequest(credentials, "/mcp", {
-        method: "POST",
-        headers: {
-          Accept: "application/json, text/event-stream",
-          "Content-Type": "application/json",
-          "MCP-Protocol-Version": version,
+      response = await reportRequest(
+        credentials,
+        "/mcp",
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json, text/event-stream",
+            "Content-Type": "application/json",
+            "MCP-Protocol-Version": version,
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
         },
-        body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
-      }, 10_000)
+        10_000,
+      )
     } catch {
       throw new Error("无法连接报告 MCP，请检查站点地址、HTTPS 证书和网络")
     }
     if (!response.ok) {
       await response.body?.cancel()
-      throw new Error(response.status === 401
-        ? "报告服务拒绝个人令牌，请核对令牌是否正确或已撤销"
-        : `报告 MCP 自查收到 HTTP ${response.status}，请检查站点路由和服务状态`)
+      throw new Error(
+        response.status === 401
+          ? "报告服务拒绝个人令牌，请核对令牌是否正确或已撤销"
+          : `报告 MCP 自查收到 HTTP ${response.status}，请检查站点路由和服务状态`,
+      )
     }
     if (id === undefined) {
       await response.body?.cancel()
@@ -98,15 +114,24 @@ async function verifyServer(credentials) {
     if (data?.id !== id || !data.result) throw new Error("站点未返回预期的报告 MCP 响应")
     return data.result
   }
-  const result = await send("initialize", {
-    protocolVersion: version, capabilities: {}, clientInfo: { name: "phyexp-report-setup", version: "1.0.0" },
-  }, 1)
+  const result = await send(
+    "initialize",
+    {
+      protocolVersion: version,
+      capabilities: {},
+      clientInfo: { name: "phyexp-report-setup", version: "1.0.0" },
+    },
+    1,
+  )
   if (result.protocolVersion !== version || result.serverInfo?.name !== "phyexp") {
     throw new Error("站点的 MCP 服务或协议版本不匹配")
   }
   await send("notifications/initialized", {})
   const catalog = await send("tools/list", {}, 2)
-  if (!Array.isArray(catalog.tools) || !tools.every(name => catalog.tools.some(tool => tool.name === name))) {
+  if (
+    !Array.isArray(catalog.tools) ||
+    !tools.every((name) => catalog.tools.some((tool) => tool.name === name))
+  ) {
     throw new Error("报告 MCP 缺少生成工作流需要的工具")
   }
 }
@@ -116,9 +141,10 @@ function profileLocation(argument) {
   if (!profile || !/^[A-Za-z0-9_-]+$/.test(profile)) {
     throw new Error("无法识别当前 DSH profile，请在本机终端指定 profile，例如 setup web")
   }
-  const dir = profile === process.env.DSH_PROFILE && process.env.DSH_PROFILE_DIR
-    ? process.env.DSH_PROFILE_DIR
-    : join(dshHome, "profiles", profile)
+  const dir =
+    profile === process.env.DSH_PROFILE && process.env.DSH_PROFILE_DIR
+      ? process.env.DSH_PROFILE_DIR
+      : join(dshHome, "profiles", profile)
   return { profile, dir, path: join(dir, "cordis.patch.yml") }
 }
 
@@ -127,8 +153,12 @@ function desiredPatch(current, { url, authorization }) {
   const lines = current.split(/\r?\n/)
   const start = lines.indexOf(begin)
   const finish = lines.indexOf(end)
-  if ((start === -1) !== (finish === -1) || start > finish ||
-      start !== lines.lastIndexOf(begin) || finish !== lines.lastIndexOf(end)) {
+  if (
+    (start === -1) !== (finish === -1) ||
+    start > finish ||
+    start !== lines.lastIndexOf(begin) ||
+    finish !== lines.lastIndexOf(end)
+  ) {
     throw new Error("DSH profile 中的 phyexp 自动配置区块不完整")
   }
   const unmanaged = start < 0 ? lines : [...lines.slice(0, start), ...lines.slice(finish + 1)]
@@ -151,14 +181,18 @@ function desiredPatch(current, { url, authorization }) {
   if (start >= 0) {
     return { contents: [...lines.slice(0, start), ...block, ...lines.slice(finish + 1)].join(newline) }
   }
-  const nonComments = lines.map(line => line.replace(/^\uFEFF/, "").trim()).filter(line =>
-    line && !line.startsWith("#"))
+  const nonComments = lines
+    .map((line) => line.replace(/^\uFEFF/, "").trim())
+    .filter((line) => line && !line.startsWith("#"))
   if (nonComments[0] === "---") nonComments.shift()
   if (nonComments.length === 1 && nonComments[0] === "[]") {
-    const index = lines.findIndex(line => line.replace(/^\uFEFF/, "").trim() === "[]")
+    const index = lines.findIndex((line) => line.replace(/^\uFEFF/, "").trim() === "[]")
     lines.splice(index, 1)
-  } else if ((nonComments.length && !lines.some(line => /^\uFEFF?-\s/.test(line))) ||
-      nonComments.includes("...") || nonComments.includes("---")) {
+  } else if (
+    (nonComments.length && !lines.some((line) => /^\uFEFF?-\s/.test(line))) ||
+    nonComments.includes("...") ||
+    nonComments.includes("---")
+  ) {
     throw new Error("当前 cordis.patch.yml 不是可自动合并的 YAML 列表，请按接入指南配置")
   }
   while (lines.at(-1) === "") lines.pop()
@@ -179,9 +213,11 @@ async function installPlugin(profile) {
       env: { ...process.env, DSH_HOME: dshHome },
     })
   } catch (error) {
-    throw new Error(error.code === "ENOENT"
-      ? "找不到 dsh 命令，请在安装 DSH 的本机终端运行配置"
-      : "DSH MCP 插件安装失败，请检查 dsh、pnpm 和包仓库连接")
+    throw new Error(
+      error.code === "ENOENT"
+        ? "找不到 dsh 命令，请在安装 DSH 的本机终端运行配置"
+        : "DSH MCP 插件安装失败，请检查 dsh、pnpm 和包仓库连接",
+    )
   }
 }
 
@@ -189,7 +225,8 @@ async function configure(command, profileArgument) {
   const { profile, dir, path } = profileLocation(profileArgument)
   const current = await readOptional(path)
   let credentials = await reportCredentials({ allowGuest: true })
-  const manual = desiredPatch(current, credentials).manual ||
+  const manual =
+    desiredPatch(current, credentials).manual ||
     manualPhyexp(await readOptional(join(dshHome, "cordis.patch.yml")))
   if (manual) {
     return { status: "manual", profile }
@@ -205,11 +242,16 @@ async function configure(command, profileArgument) {
   if (command === "check") return { status: "needs_setup", profile }
 
   return withLock(join(dir, ".phyexp-mcp-setup.lock"), async () => {
-    if ((await lstat(path).catch(error => {
-      if (error.code !== "ENOENT") throw error
-    }))?.isSymbolicLink()) throw new Error("DSH profile 补丁是符号链接，请按接入指南配置")
+    if (
+      (
+        await lstat(path).catch((error) => {
+          if (error.code !== "ENOENT") throw error
+        })
+      )?.isSymbolicLink()
+    )
+      throw new Error("DSH profile 补丁是符号链接，请按接入指南配置")
     if (!installed) await installPlugin(profile)
-    if (await readOptional(path) !== current) throw new Error("DSH profile 配置已变更，请重新运行自查")
+    if ((await readOptional(path)) !== current) throw new Error("DSH profile 配置已变更，请重新运行自查")
     if (patch.contents !== current) {
       await writePrivate(path, patch.contents)
     }

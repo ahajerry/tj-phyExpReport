@@ -4,7 +4,8 @@
 
 | 修改内容 | 入口 |
 | --- | --- |
-| 路由、顶栏、About、报告进度/下载 | `src/App.tsx` |
+| 路由、顶栏、关于页 | `src/App.tsx` |
+| 报告进度、下载、站点统计 | `src/components/report-page.tsx`、`src/components/stats-page.tsx` |
 | 实验录入、导入和提交 | `src/StructuredExperimentPage.tsx` |
 | JSON 解析和 AI 识别提示词 | `src/lib/experiment-data.ts`，字段契约见 [前端 spec](../specs/frontend.md) |
 | 字段配置 / 导航目录 | `src/structured-experiments.ts` / `src/experiments.ts` |
@@ -19,7 +20,7 @@
 
 ## 调整组件
 
-实验页“查看资料”链接由 `StructuredExperimentPage.tsx` 按实验 ID 生成，资料页标题使用对应的 `materials-实验ID` 锚点。调整页面或导航时检查八种实验的链接、直接打开带锚点地址和固定顶栏遮挡；没有资料的实验也应能定位到标题。
+实验页“查看资料”链接由 `StructuredExperimentPage.tsx` 按实验 ID 生成，资料页标题使用对应的 `materials-实验ID` 锚点。调整页面或导航时检查全部已启用实验的链接、直接打开带锚点地址和固定顶栏遮挡；没有资料的实验也应能定位到标题。
 
 资料页的复制内容由指标数组生成，每行一个 `indicator`，不要混入类别或列表前缀。修改复制交互时检查成功反馈、权限拒绝提示和无资料按钮禁用状态。
 
@@ -38,7 +39,7 @@
 
 Callout 通过 color 选择提示颜色，只有动态紧急错误使用 role=alert。CodeBlock 的 code 传原始字符串与真实换行；只展示/复制，不执行，失败时保留手动复制提示。致谢名单只修改 groups 数据，不为非交互名字添加按钮。
 
-首页在 `lab-home.tsx` 注册/选择方案；当前为 character-ocean，保持独立样式、离屏暂停、减少动态效果与卸载清理。普通页面不得套用 Canvas 首页背景规则。
+首页使用 character-ocean，保持独立样式、离屏暂停、减少动态效果与卸载清理。普通页面不得套用 Canvas 首页背景规则。
 
 ## 在其他页面复用关于页排版
 
@@ -73,4 +74,4 @@ export function HelpPage() {
 
 执行 `pnpm lint`、相关前端测试与 `pnpm build`，检查桌面/窄屏、键盘焦点、抽屉关闭、滚动、复制成功/失败和本地字体请求。下载区域检查 queued/running/failed/done 四种状态及两个链接目标；服务端鉴权另由 [API 测试](development.md) 验证。
 
-新增组件仍使用 pnpm，不恢复其他锁文件；涉及行为规则时更新 spec，而非在此再写一份契约。此前详细 CSS 数值清单保存在 [历史 UI 快照](../archive/latex-2026-10-31/frontend-ui.md)，当前样式以源码为准。
+新增组件仍使用 pnpm，不恢复其他锁文件；涉及行为规则时更新 spec，而非在此再写一份契约。当前样式以源码为准。

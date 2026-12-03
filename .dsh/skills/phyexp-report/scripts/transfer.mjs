@@ -30,6 +30,12 @@ async function upload(kind, path, originalName) {
   if (!file.size || file.size > uploadLimits[kind]) {
     throw new Error("上传文件为空或超过类型大小限制")
   }
+  if (kind === "image") {
+    const header = Buffer.from(await file.slice(0, 3).arrayBuffer())
+    if (!header.equals(Buffer.from([0xff, 0xd8, 0xff]))) {
+      throw new Error("请先将附件转为方向校正后的 JPEG，尺寸不超过 3000 × 3600")
+    }
+  }
   const request = await connection()
   const form = new FormData()
   form.append(kind, file, filename)
@@ -51,7 +57,10 @@ async function download(job, kind, path) {
   const temporary = join(dir, "part")
   try {
     const response = await request(`/api/mcp/jobs/${job}/artifacts/${kind}`)
-    await pipeline(Readable.fromWeb(response.body), createWriteStream(temporary, { flags: "wx", mode: 0o600 }))
+    await pipeline(
+      Readable.fromWeb(response.body),
+      createWriteStream(temporary, { flags: "wx", mode: 0o600 }),
+    )
     const file = await open(temporary)
     try {
       const expected = signatures[kind]

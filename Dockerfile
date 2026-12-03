@@ -1,31 +1,26 @@
-# Docker Hub mirror: 毫秒镜像 https://1ms.run/guide
-# Override with --build-arg DOCKER_REGISTRY=docker.io to use Docker Hub.
-ARG DOCKER_REGISTRY=docker.1ms.run
-ARG DEV_RUNTIME=render-runtime
+ARG DOCKER_REGISTRY=docker.io
 ARG TYPST_IMAGE=ghcr.io/typst/typst:0.15.1@sha256:032e292249bcd378480cc7c142cfa324b63ef8aadeb88d7e7230320c4c9c422f
+ARG BROWSER_IMAGE=mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
 FROM ${TYPST_IMAGE} AS typst-toolchain
-FROM ${DOCKER_REGISTRY}/library/node:24-bookworm-slim AS node-toolchain
-
+FROM ${DOCKER_REGISTRY}/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node-toolchain
 FROM node-toolchain AS web
-ARG NPM_REGISTRY=https://registry.npmmirror.com
-ENV COREPACK_NPM_REGISTRY=${NPM_REGISTRY} pnpm_config_registry=${NPM_REGISTRY}
+ARG NPM_REGISTRY=https://registry.npmjs.org
+ENV npm_config_registry=${NPM_REGISTRY}
 WORKDIR /src
-RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml scripts/install-pnpm.mjs ./
+RUN node install-pnpm.mjs && tar -xzf /tmp/pnpm.tgz --strip-components=1 -C /usr/local/bin package/pnpm && rm /tmp/pnpm.tgz
+COPY pnpm-workspace.yaml ./
 COPY scripts/require-pnpm.mjs ./scripts/require-pnpm.mjs
-RUN --mount=type=cache,id=phyexp-corepack,target=/root/.cache/node/corepack \
-    --mount=type=cache,id=phyexp-pnpm-v11,target=/pnpm/store \
-    --mount=type=cache,id=phyexp-pnpm-metadata,target=/root/.cache/pnpm \
+RUN --mount=type=cache,id=phyexp-pnpm-v12,target=/pnpm/store \
     pnpm install --frozen-lockfile --prefer-offline --store-dir=/pnpm/store
 COPY tsconfig*.json vite.config.ts index.html ./
 COPY src ./src
 COPY public ./public
-RUN --mount=type=cache,id=phyexp-corepack,target=/root/.cache/node/corepack pnpm build
+RUN pnpm build
 
-FROM ${DOCKER_REGISTRY}/library/golang:1.27-bookworm AS go-toolchain
-
+FROM ${DOCKER_REGISTRY}/library/golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS go-toolchain
 FROM go-toolchain AS server
-ARG GOPROXY=https://goproxy.cn,direct
+ARG GOPROXY=https://proxy.golang.org,direct
 WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
 RUN --mount=type=cache,id=phyexp-go-mod,target=/go/pkg/mod go mod download
@@ -35,76 +30,47 @@ RUN --mount=type=cache,id=phyexp-go-mod,target=/go/pkg/mod \
     report_revision=$(find . -type f -not -path './testdata/*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f1) \
     && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.revision=${report_revision}" -o /reportd ./cmd/reportd
 
-FROM ${DOCKER_REGISTRY}/library/debian:bookworm-slim AS debian-base
-# The slim image has no CA bundle yet; apt still verifies Debian signatures.
-ARG DEBIAN_MIRROR=http://mirrors.aliyun.com
-RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources
-COPY deploy/apt-network.conf /etc/apt/apt.conf.d/80-report-network
-
-# Common system packages are installed once for development and production.
-FROM debian-base AS runtime-base
-RUN --mount=type=cache,id=phyexp-apt-archives,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,id=phyexp-apt-lists,target=/var/lib/apt/lists,sharing=locked \
-    rm -f /etc/apt/apt.conf.d/docker-clean \
-    && apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates tzdata fontconfig imagemagick libheif1 \
-    && groupadd --gid 10001 report && useradd --uid 10001 --gid report --create-home report \
-    && mkdir -p /data && chown report:report /data
-
-FROM runtime-base AS render-runtime
-COPY --from=typst-toolchain /bin/typst /usr/local/bin/typst
-COPY deploy/imagemagick-policy.xml /etc/ImageMagick-6/policy.xml
+FROM ${DOCKER_REGISTRY}/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS render-runtime
+COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=typst-toolchain /bin/typst /usr/local/bin/
 COPY typst/fonts /usr/share/fonts/phyexp
-LABEL org.phyexp.render-engine="typst-0.15.1-latex-fonts-v1"
 ENV REPORT_FONT_DIR=/usr/share/fonts/phyexp
-RUN ! command -v python && ! command -v python3 && ! command -v xelatex \
+RUN cd /usr/share/fonts/phyexp && sha256sum -c SHA256SUMS \
     && typst --version | grep -F 'typst 0.15.1 ' \
-    && cd /usr/share/fonts/phyexp && sha256sum -c SHA256SUMS \
-    && typst fonts | grep -Fx 'FandolSong' \
-    && typst fonts | grep -Fx 'FandolHei' \
-    && typst fonts | grep -Fx 'Latin Modern Roman' \
-    && typst fonts | grep -Fx 'Latin Modern Roman 9' \
-    && typst fonts | grep -Fx 'Latin Modern Roman 12' \
-    && typst fonts | grep -Fx 'Latin Modern Math'
+    && typst fonts --ignore-system-fonts --font-path . | grep -Fx 'FandolSong'
 
-# PDF inspection tools stay out of development and production images.
-FROM render-runtime AS layout-qa
-RUN --mount=type=cache,id=phyexp-apt-archives,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,id=phyexp-apt-lists,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends poppler-utils poppler-data
-COPY --from=node-toolchain /usr/local/bin/node /usr/local/bin/node
+FROM node-toolchain AS layout-qa
+ARG DEBIAN_MIRROR=http://deb.debian.org
+RUN --mount=type=cache,id=phyexp-trixie-archives,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=phyexp-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
+    sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && rm -f /etc/apt/apt.conf.d/docker-clean && apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update \
+    && apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends poppler-utils poppler-data
 COPY scripts/test-layout.mjs /check-layout.mjs
 COPY server/testdata/layout-baseline.json /layout-baseline.json
 ENTRYPOINT ["node", "/check-layout.mjs", "--inside"]
 
-# No frontend install/build or application compilation is needed for this image.
-FROM ${DEV_RUNTIME} AS development
-USER root
-COPY --from=go-toolchain /usr/local/go /usr/local/go
+FROM ${BROWSER_IMAGE} AS browser-qa
 COPY --from=node-toolchain /usr/local/bin/node /usr/local/bin/node
-ENV PATH=/usr/local/go/bin:$PATH CGO_ENABLED=0 GOPROXY=https://goproxy.cn,direct \
-    GOMODCACHE=/home/report/go/pkg/mod GOCACHE=/home/report/.cache/go-build \
-    REPORT_DEV_BINARY=/home/report/bin/reportd REPORT_ENV=development \
-    REPORT_HOST=0.0.0.0 REPORT_PORT=8000 REPORT_DATA_DIR=/data \
-    REPORT_TEMPLATE_DIR=/workspace/typst/templates REPORT_STATIC_DIR= REPORT_COOKIE_SECURE=0 TZ=Asia/Shanghai
-RUN mkdir -p /home/report/go/pkg/mod /home/report/.cache/go-build /home/report/bin \
-    && chown -R report:report /home/report
-WORKDIR /workspace
-USER report
-RUN node --version && go version
-EXPOSE 8000
-HEALTHCHECK --interval=5s --timeout=3s --start-period=180s CMD ["/home/report/bin/reportd", "--healthcheck"]
-ENTRYPOINT ["node", "scripts/backend-watch.mjs"]
+WORKDIR /src
+COPY --from=web /src/node_modules/.pnpm/playwright@*/node_modules/playwright/ ./node_modules/playwright/
+COPY --from=web /src/node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/ ./node_modules/playwright-core/
+COPY package.json ./
+COPY scripts ./scripts
+COPY src ./src
+COPY server/testdata ./server/testdata
+ENTRYPOINT ["node"]
 
 FROM render-runtime AS runtime
 WORKDIR /app
+RUN mkdir /data && chown 10001:10001 /data
 COPY --from=server /reportd /app/reportd
 COPY --from=web /src/dist /app/web
 COPY typst/templates /app/typst/templates
 ENV REPORT_ENV=production REPORT_HOST=0.0.0.0 REPORT_PORT=8000 \
     REPORT_DATA_DIR=/data REPORT_TEMPLATE_DIR=/app/typst/templates REPORT_STATIC_DIR=/app/web \
     TZ=Asia/Shanghai
-USER report
+USER 10001:10001
 EXPOSE 8000
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["/app/reportd", "--healthcheck"]

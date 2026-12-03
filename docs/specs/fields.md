@@ -150,45 +150,36 @@
 
 新增配置来源为 [`src/chapter9-experiments.ts`](../../src/chapter9-experiments.ts)，生成 Go 与 MCP 目录的命令为 `node scripts/mcp-catalog.mjs`，`--check` 检查同步。以下数量为每列初始值及允许范围，同组等长、各组独立，全部读数字段必填。计算、常量与报告要求统一见[第九章规则](chapter9.md)。
 
-### 固体声速测量及内部缺陷检测（9.4）（solid-ultrasound）
+### 固体声速测量及内部缺陷检测（solid-ultrasound-defects）
 
-| data 字段 | 含义 | 单位 | 初始数量 | 范围 | 组 |
-| --- | --- | --- | --- | --- | --- |
-| `steel_thickness_mm` | 钢试样厚度 d | mm | 3 | 3–60 | 钢：低衰减材料 |
-| `steel_first_us` | 发射至第一次底面回波 t₁ | μs | 3 | 3–60 | 钢：低衰减材料 |
-| `steel_interval_us` | 相邻底面回波间隔 t₂ | μs | 3 | 3–60 | 钢：低衰减材料 |
-| `organic_thickness_1_mm` | 有机玻璃厚度 d₁ | mm | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `organic_thickness_2_mm` | 有机玻璃厚度 d₂ | mm | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `organic_first_1_us` | d₁ 对应一次回波 t₁ | μs | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `organic_first_2_us` | d₂ 对应一次回波 t₂ | μs | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `defect_thickness_mm` | 含孔试块厚度 | mm | 3 | 1–60 | 钢中横穿孔定位 |
-| `defect_echo_us` | 发射至缺陷回波时刻 | μs | 3 | 1–60 | 钢中横穿孔定位 |
-| `bottom_echo_us` | 发射至底面回波时刻 | μs | 3 | 1–60 | 钢中横穿孔定位 |
+四组分别填 1–60 行。各列必填，唯独未辨认的底波单元格填空字符串或 null。
 
-| parameters 字段 | 含义 | 单位 | 初始值 | 下限 |
-| --- | --- | --- | --- | --- |
-| `steel_reference_ms` | 钢纵波参考声速 | m/s | 5900 | > 0 |
-| `organic_reference_ms` | 有机玻璃纵波参考声速 | m/s | 2700 | > 0 |
-
-### 固体声速测量及内部缺陷检测（9.43）（solid-ultrasound-advanced）
-
-| data 字段 | 含义 | 单位 | 初始数量 | 范围 | 组 |
-| --- | --- | --- | --- | --- | --- |
-| `steel_thickness_mm` | 钢试样厚度 d | mm | 3 | 3–60 | 钢：低衰减材料 |
-| `steel_first_us` | 发射至第一次底面回波 t₁ | μs | 3 | 3–60 | 钢：低衰减材料 |
-| `steel_interval_us` | 相邻底面回波间隔 t₂ | μs | 3 | 3–60 | 钢：低衰减材料 |
-| `organic_thickness_1_mm` | 有机玻璃厚度 d₁ | mm | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `organic_thickness_2_mm` | 有机玻璃厚度 d₂ | mm | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `organic_first_1_us` | d₁ 对应一次回波 t₁ | μs | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `organic_first_2_us` | d₂ 对应一次回波 t₂ | μs | 3 | 3–60 | 有机玻璃：高衰减材料 |
-| `defect_thickness_mm` | 含孔试块厚度 | mm | 3 | 1–60 | 钢中横穿孔定位 |
-| `defect_echo_us` | 发射至缺陷回波时刻 | μs | 3 | 1–60 | 钢中横穿孔定位 |
-| `bottom_echo_us` | 发射至底面回波时刻 | μs | 3 | 1–60 | 钢中横穿孔定位 |
+| data 字段 | 含义 | 单位 | 组 |
+| --- | --- | --- | --- |
+| `steel_thickness_mm` | 钢试样厚度 d | mm | 钢 |
+| `steel_first_bottom_us` | 发射至首次底面回波 T₁ | μs | 钢 |
+| `steel_bottom_interval_us` | 相邻底面回波间隔 ΔT | μs | 钢 |
+| `aluminum_thickness_mm` | 铝试样厚度 d | mm | 铝 |
+| `aluminum_first_bottom_us` | 发射至首次底面回波 T₁ | μs | 铝 |
+| `aluminum_bottom_interval_us` | 相邻底面回波间隔 ΔT | μs | 铝 |
+| `organic_thickness_1_mm` | 第一阶梯厚度 d₁ | mm | 有机玻璃 |
+| `organic_first_bottom_1_us` | 厚度 d₁ 的首个底面回波声时 | μs | 有机玻璃 |
+| `organic_thickness_2_mm` | 第二阶梯厚度 d₂ | mm | 有机玻璃 |
+| `organic_first_bottom_2_us` | 厚度 d₂ 的首个底面回波声时 | μs | 有机玻璃 |
+| `defect_thickness_mm` | 含孔钢块实测厚度 D | mm | 钢中横穿孔定位 |
+| `defect_echo_us` | 发射至缺陷回波声时 | μs | 钢中横穿孔定位 |
+| `defect_bottom_echo_us` | 发射至底面回波声时（未辨认留空） | μs | 钢中横穿孔定位 |
 
 | parameters 字段 | 含义 | 单位 | 初始值 | 下限 |
 | --- | --- | --- | --- | --- |
-| `steel_reference_ms` | 钢纵波参考声速 | m/s | 5900 | > 0 |
-| `organic_reference_ms` | 有机玻璃纵波参考声速 | m/s | 2700 | > 0 |
+| `steel_reference_speed_m_s` | 钢纵波参考声速 | m/s | 5900 | > 0 |
+| `aluminum_reference_speed_m_s` | 铝纵波参考声速 | m/s | 6320 | > 0 |
+| `organic_reference_speed_m_s` | 有机玻璃纵波参考声速 | m/s | 2700 | > 0 |
+
+可选的 `ultrasoundRecords` 与网页请求的 `data` 同层。网页 JSON 导入及 MCP 的 `flat_json`、`json_file` 将它放在读数字段旁。字符串保留读数尾零。
+
+- `settings` 按 `steel`、`aluminum`、`organic` 分组。可填写 `software`、`comparisonLevelV`、`pickMethod`、`timeGateUs`、`amplitudeGateUs`、`note`。钢设置同时适用于缺陷组。
+- `echoes` 为记录数组，每条指定 `group`、从 1 起的 `row`、`kind`，以及实测 `amplitudeV` 或从 1 起的波形图片编号 `attachment`，可附 `note`。钢、铝使用 `firstBottom` 或 `secondBottom`，有机玻璃使用 `bottomD1` 或 `bottomD2`，缺陷组 `defect` 使用 `defect` 或 `bottom`。仅实际辨认并填写了声时的底波可关联底波记录。
 
 ### 弦线振动研究实验（string-vibration）
 

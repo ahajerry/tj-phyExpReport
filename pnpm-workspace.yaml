@@ -4,3 +4,6 @@ packages:
 allowBuilds:
   '@tailwindcss/oxide': true
   esbuild: true
+minimumReleaseAgeExclude:
+  - '@vitejs/plugin-react@6.3.1'
+  - lucide-react@1.86.0

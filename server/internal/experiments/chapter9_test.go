@@ -90,12 +90,6 @@ func TestChapter9RejectsInvalidInput(t *testing.T) {
 		{"common tension above limit", 3, func(p *domain.Payload) { p.Parameters["common_tension_kgf"] = "4" }},
 		{"variable tension above limit", 3, func(p *domain.Payload) { p.Data["tension_kgf"][2] = "4" }},
 		{"density wire tension above limit", 3, func(p *domain.Payload) { p.Data["density_max_kgf"][0] = "0.5" }},
-		{"negative steel delay", 4, func(p *domain.Payload) { p.Data["steel_first_us"][0] = "10" }},
-		{"same organic thickness", 4, func(p *domain.Payload) { p.Data["organic_thickness_2_mm"][0] = "30" }},
-		{"inconsistent organic time order", 4, func(p *domain.Payload) { p.Data["organic_first_2_us"][0] = "40" }},
-		{"defect after bottom", 4, func(p *domain.Payload) { p.Data["defect_echo_us"][0] = "30" }},
-		{"defect at delay", 4, func(p *domain.Payload) { p.Data["defect_echo_us"][0] = "2" }},
-		{"defect outside thickness", 4, func(p *domain.Payload) { p.Data["defect_thickness_mm"][0] = "19" }},
 	}
 	for _, test := range mutations {
 		t.Run(test.name, func(t *testing.T) {
@@ -148,19 +142,6 @@ func TestChapter9UnequalCoolingSlopes(t *testing.T) {
 		if f[key] != want {
 			t.Errorf("%s: got %s want %s", key, f[key], want)
 		}
-	}
-}
-
-func TestChapter9UltrasoundThicknessSwap(t *testing.T) {
-	p := clone(chapterReferences(t)[4].Payload)
-	p.Data["organic_thickness_1_mm"], p.Data["organic_thickness_2_mm"] = p.Data["organic_thickness_2_mm"], p.Data["organic_thickness_1_mm"]
-	p.Data["organic_first_1_us"], p.Data["organic_first_2_us"] = p.Data["organic_first_2_us"], p.Data["organic_first_1_us"]
-	f, _, err := Calculate(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if f["organic_speed_mean"] != "2000" || f["organic_delay_01"] != "2" {
-		t.Fatal("paired thickness swap changed speed or delay")
 	}
 }
 
