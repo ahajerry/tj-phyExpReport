@@ -12,6 +12,7 @@
 - Linux/WSL 使用原生开发工具链，生产镜像独立构建。PDF 布局和浏览器验收各使用专用容器。升级 pnpm 和项目依赖，由 Biome 统一 JS/TS 检查与格式化。
 - 清理停用的实现和文档。当前契约、开发和部署说明见[文档中心](https://github.com/ahajerry/tj-phyExpReport/blob/v261203.1/docs/README.md)。
 - GitHub Actions 编译生产镜像并生成 Release 附件，提供镜像归档、DSH 技能包和校验和。
+- 自本版本起，新增提交须使用英文 Conventional Commits 并通过 GitHub 签名验证。正式版本使用签名标签。
 
 升级前先暂停提交并让旧任务完成。升级后，已有报告也适用 24 小时保留期限。[部署指南](https://github.com/ahajerry/tj-phyExpReport/blob/v261203.1/docs/guides/deployment.md)
 

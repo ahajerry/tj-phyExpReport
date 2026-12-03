@@ -183,6 +183,7 @@ Go 和 MCP 仅接受符合尺寸与现有限额的 JPEG，验证格式和完整�
 - [x] 使用已核验的最新稳定工具链进行重构、简化和优化。pnpm 12.25.1 同时用于开发、冻结安装、CI 与 Docker。
 - [x] 更新 CHANGELOG 和文档，补齐 23 个可追溯历史标签。同名的 v1011、v1013 均指向最后一个同名提交，早一次改动同列于更新记录。四个仅存文字的版本保留说明。
 - [x] 配置主分支、PR 和版本标签的 GitHub Actions。版本标签核对包版本、提交和 CHANGELOG，运行验收并构建 Linux amd64 镜像，输出 GHCR 摘要、离线镜像、DSH ZIP 和校验和。
+- [x] 维护者确认所有新增提交使用英文 Conventional Commits 和可验证的签名，当前两次提交亦须按此规则重写。正式标签使用同一发布密钥签名。提交检查由 [Verify](../../.github/workflows/ci.yml) 执行，GitHub 接收推送时的签名限制由仓库管理员配置。
 - 正式发布进度见 [v261203.1 工作流](https://github.com/ahajerry/tj-phyExpReport/actions/workflows/release.yml) 和 [GitHub Release](https://github.com/ahajerry/tj-phyExpReport/releases/tag/v261203.1)。公开附件可以在任意主机独立校验。
 - 发布完成后删除已停止的旧 Compose 容器、旧镜像、测试镜像和构建缓存，保留具名报告卷与当前生产镜像。服务上线由部署者按[排空流程](../guides/deployment.md)执行。
 

@@ -28,6 +28,51 @@ pnpm version:set v261031.1
 
 使用 `pnpm format` 格式化 JS/TS 和维护脚本。Biome 使用两空格缩进、双引号和按需分号。`pnpm lint` 在同一配置下检查格式、Hooks 调用顺序、依赖数组等；组件模块导出规则产生警告，本地 UI 组件目录保留例外。React Compiler 专属 ESLint 诊断不再由该插件运行，类型错误继续由 `pnpm build` 中的 TypeScript 编译器检查。避免手改生成的字段目录，更新时运行 `node scripts/mcp-catalog.mjs`，再以 `--check` 核对。
 
+## 提交格式与签名
+
+新提交用英文描述变更。例如 `fix(queue): preserve quotas after report expiry` 和 `docs: explain report downloads`。仓库接受 `feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`build`、`ci`、`chore` 和 `revert`。可选 scope 使用小写英文字母、数字和 `._/-`。类型或 scope 后可加 `!` 标识不兼容变更，冒号后用一个空格接具体描述。CI 要求描述由可打印 ASCII 字符组成、至少含一个英文字母、首尾无空格；自然英文含义由评审判断。需要正文时，用英文说明动机和影响，技术名词、路径和标识符沿用原文。[Conventional Commits 规范](https://www.conventionalcommits.org/en/v1.0.0/)
+
+为当前仓库配置提交者姓名及已在 GitHub 验证的邮箱，启用默认签名。以下配置写入本地仓库，示例身份需换成本人信息。
+
+```bash
+git config --local user.name "Your Name"
+git config --local user.email "you@example.org"
+git config --local commit.gpgsign true
+git config --local tag.gpgsign true
+```
+
+**SSH 方式**需要支持 SSH 签名的 Git 2.34+。将公钥以 **Signing Key** 类型登记到 GitHub，私钥由本机或 SSH agent 提供。为本地验签准备受信任的 `allowed_signers` 文件，每行填写身份和公钥，例如 `you@example.org ssh-ed25519 <base64-public-key>`。在独立可信渠道核对公钥指纹后再加入文件。
+
+```bash
+git config --local gpg.format ssh
+git config --local user.signingkey "$HOME/.ssh/id_ed25519.pub"
+git config --local gpg.ssh.allowedSignersFile "$HOME/.ssh/allowed_signers"
+```
+
+**GPG 方式**将相应公钥登记到 GitHub，本机保有可签名的私钥。下列指纹换成自己的完整指纹。核验其他贡献者时，先核对其签名公钥指纹，再导入本机密钥环。[GitHub 签名密钥配置](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)
+
+```bash
+git config --local gpg.format openpgp
+git config --local user.signingkey "YOUR_FULL_GPG_KEY_FINGERPRINT"
+```
+
+提交用大写 `git commit -S` 生成加密签名。小写 `git commit -s` 仅追加 `Signed-off-by` 声明。标签命令的签名参数是小写 `git tag -s`。[git commit](https://git-scm.com/docs/git-commit) · [git tag](https://git-scm.com/docs/git-tag)
+
+```bash
+git commit -S -m "fix(queue): preserve quotas after report expiry"
+git verify-commit HEAD
+```
+
+快进合并可直接保留已有签名。创建合并提交时使用 `git merge --no-ff -S -m "feat(queue): integrate report expiry" feature-branch`，并核查分支引入的每个提交。变基会生成新的提交对象，可使用 `git rebase --gpg-sign` 为重写提交签名；拣选用 `git cherry-pick -S`，本地 squash 后用 `git commit -S` 创建最终提交。签名和标题应在推送前完成。
+
+在 GitHub 网页合并时，填写符合仓库约定的最终标题，并检查合并结果。GitHub 使用官方 `web-flow` 密钥签署的提交可以通过平台核验。网页上的 **Rebase and merge** 会重写提交，不能保留原提交签名。查看目标 SHA 的 **Verified** 详情，或使用下列只读查询查看 GitHub 的验证结果；邮箱、作者名与 `Signed-off-by` 均不能独立证明签名身份。[GitHub 签名验证说明](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+
+```bash
+gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)" --jq '.commit.verification | {verified, reason}'
+```
+
+**CI 的提交检查范围**以历史版本 `v1130` 的固定提交 `7f0e440dc6048090d27396cb7ec1b7ffce358c10` 为起点。目标提交必须继承该基准。对于面向 main 的 PR、main 的推送（包括强推）和正式发布标签，检查从基准之后到目标可达的每个提交，包括机器人提交和实际合并提交。PR 使用分支真实 HEAD，GitHub 临时构造的测试合并提交不在范围内。每个提交的标题均须符合上述格式，GitHub REST 对该 SHA 的验证结果须为 `verified: true`。CI 在收到 push 后运行，失败会使对应检查标红。阻止不合规提交进入 main 还需要仓库管理员在 GitHub 分支保护或 ruleset 中启用相应强制规则。正式标签还需通过标签对象的签名验证，见[发布指南](releases.md#发布正式版本)。
+
 ## 按变更范围检查
 
 ```bash

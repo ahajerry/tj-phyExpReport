@@ -5,16 +5,18 @@
 ## 发布正式版本
 
 1. 用 `pnpm version:set vYYMMDD.N` 更新包版本，在 CHANGELOG.md 添加同名二级标题（例如 `## v261203.1`）并写入公开更新说明。
-2. 将该变更合入 main。检出并核对要发布的提交，再创建并单独推送版本标签。
+2. 按[提交与签名约定](development.md#提交格式与签名)将变更合入 main。检出要发布的已签名提交，再创建、验证并单独推送签名的附注标签。
 
 ```bash
 tag=v261203.1
-git tag -a "$tag" -m "$tag"
+git verify-commit HEAD
+git tag -s "$tag" -m "$tag"
+git verify-tag "$tag"
 git push origin "refs/tags/$tag"
 gh run list --workflow release.yml --limit 5
 ```
 
-Release 检查标签指向当前提交、包版本与更新说明一致，然后复用 Verify。发布任务使用仓库的 GITHUB_TOKEN，需要创建 Release 和 GHCR 包的权限。镜像名称取小写仓库路径，首发为 `ghcr.io/ahajerry/tj-phyexpreport:v261203.1`（Linux amd64）。在 GitHub 的 Packages 设置中将包可见性设为 public，用户即可匿名拉取。
+Release 的准备步骤要求正式版本使用附注标签，并在 GitHub 的 Git tag 对象 API 上核对其签名为 `verified: true`，同时核对标签目标提交、包版本及更新说明。Verify 对发布提交的可达历史执行与 main 相同的提交格式及签名检查。既有历史轻量标签保持原样。发布任务使用仓库的 GITHUB_TOKEN，需要创建 Release 和 GHCR 包的权限。镜像名称取小写仓库路径，首发为 `ghcr.io/ahajerry/tj-phyexpreport:v261203.1`（Linux amd64）。在 GitHub 的 Packages 设置中将包可见性设为 public，用户即可匿名拉取。
 
 每个 GitHub Release 使用该版本 CHANGELOG 作为正文，附提交号、镜像摘要、匿名访问检查结果及三个文件。
 

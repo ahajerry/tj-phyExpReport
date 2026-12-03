@@ -16,4 +16,6 @@
 
 ## 影响
 
+自 v261203.1 发布起，维护者要求使用英文 Conventional Commits，并使每条新增提交及正式标签的签名都能由 GitHub 验证。Verify 对 v1130 之后的提交执行格式及签名检查，Release 另查标签对象的签名和目标。仓库管理员可为 main 启用 Require signed commits，让 GitHub 在接收推送时验证签名。[提交约定](../guides/development.md#提交格式与签名)
+
 部署者可以通过 Git 标签、源码提交、镜像摘要和文件校验和确认各产物的对应关系。构建及包发布集中在 GitHub Actions。Release 对外分发产物，现网服务的升级与旧队列排空仍由部署流程完成。版本清单见[更新记录](../../CHANGELOG.md)，操作步骤见[发布指南](../guides/releases.md)和[部署指南](../guides/deployment.md)。构建环境与工具链决策见 [ADR 0010](0010-report-lifecycle-and-tooling.md)。

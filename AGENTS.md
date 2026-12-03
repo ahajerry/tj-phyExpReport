@@ -10,6 +10,12 @@
 - 文档入口是 `docs/README.md`。行为、接口和部署变化同步更新当前文档；删除过时指南并修复链接。
 - 不读取、提交或覆盖用户 `.report-data/`；测试必须使用合成样本和临时数据卷。
 
+## Git 提交与签名
+
+- 每个新提交使用英文 Conventional Commit 标题，格式为 `type(scope): description`，scope 可省略，破坏性变更可在冒号前加 `!`。每个提交说明一项可审阅的变更。允许的类型与 CI 检查范围见开发指南。
+- 每个新提交都须有可验证的加密签名，包含合并、变基、拣选、squash 和自动化产生的提交。向 GitHub 登记签名公钥，推送后核查 Verified。发布版本使用签名的附注标签。
+- 配置与核验步骤见[开发指南](docs/guides/development.md#提交格式与签名)，打标签见[发布指南](docs/guides/releases.md#发布正式版本)。
+
 ## 文档布局与维护
 
 - `docs/README.md` 是唯一文档导航入口；根 README 只保留简介、快速启动和入口链接。

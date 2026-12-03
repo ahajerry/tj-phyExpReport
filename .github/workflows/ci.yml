@@ -5,13 +5,40 @@ on:
   pull_request:
     branches: [main]
   workflow_call:
+    inputs:
+      policy_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  commits:
+    name: English Conventional Commits and verified signatures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify every commit since v1130
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          git show "${PR_BASE:-HEAD}:scripts/check-commits.sh" > "$RUNNER_TEMP/check-commits.sh"
+          bash "$RUNNER_TEMP/check-commits.sh" "${PR_HEAD:-HEAD}" "$HEAD_REPOSITORY"
+      - name: Exercise the commit and tag policy fixtures offline
+        run: bash scripts/test-check-commits.sh
+
   native:
     name: Native tests and frontend build
+    needs: commits
+    if: inputs.policy_only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -45,6 +72,8 @@ jobs:
 
   containers:
     name: Production image, PDF and browser
+    needs: commits
+    if: inputs.policy_only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

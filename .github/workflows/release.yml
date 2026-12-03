@@ -24,6 +24,10 @@ jobs:
           persist-credentials: false
       - name: Check tag, commit, package and changelog
         run: bash scripts/release-metadata.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/notes.md"
+      - name: Require a GitHub-verified annotated release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check-release-tag.sh "$GITHUB_REF_NAME"
       - id: existing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,11 +41,13 @@ jobs:
 
   verify:
     needs: prepare
-    if: needs.prepare.outputs.complete != 'true'
     uses: ./.github/workflows/ci.yml
+    with:
+      policy_only: ${{ needs.prepare.outputs.complete == 'true' }}
 
   publish:
-    needs: verify
+    needs: [prepare, verify]
+    if: needs.prepare.outputs.complete != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
