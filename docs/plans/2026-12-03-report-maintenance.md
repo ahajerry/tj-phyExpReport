@@ -185,7 +185,7 @@ Go 和 MCP 仅接受符合尺寸与现有限额的 JPEG，验证格式和完整�
 - [x] 配置主分支、PR 和版本标签的 GitHub Actions。版本标签核对包版本、提交和 CHANGELOG，运行验收并构建 Linux amd64 镜像，输出 GHCR 摘要、离线镜像、DSH ZIP 和校验和。
 - [x] 维护者确认所有新增提交使用英文 Conventional Commits 和可验证的签名，当前两次提交亦须按此规则重写。正式标签使用同一发布密钥签名。提交检查由 [Verify](../../.github/workflows/ci.yml) 执行，GitHub 接收推送时的签名限制由仓库管理员配置。
 - 正式发布进度见 [v261203.1 工作流](https://github.com/ahajerry/tj-phyExpReport/actions/workflows/release.yml) 和 [GitHub Release](https://github.com/ahajerry/tj-phyExpReport/releases/tag/v261203.1)。公开附件可以在任意主机独立校验。
-- 发布完成后删除已停止的旧 Compose 容器、旧镜像、测试镜像和构建缓存，保留具名报告卷与当前生产镜像。服务上线由部署者按[排空流程](../guides/deployment.md)执行。
+- 发布完成后删除已停止的旧 Compose 容器、旧镜像、测试镜像和构建缓存。初次清理时按约定保留具名报告卷；维护者随后明确确认永久删除该卷。保留当前生产镜像。服务上线由部署者按[排空流程](../guides/deployment.md)执行。
 
 ## 7. 实施与验收记录
 
@@ -208,5 +208,5 @@ Go 和 MCP 仅接受符合尺寸与现有限额的 JPEG，验证格式和完整�
 
 - GHCR 镜像支持匿名拉取。Linux amd64 摘要为 `sha256:46d7563a141ea8c3a73929beb6bd8dd60d8d0d2f7fd853a543363ae9dc390b3c`。
 - 下载公开附件并通过 `SHA256SUMS` 校验。DSH ZIP 内的四个文件与标签中的源码逐字节相同。加载 89,439,612 字节的离线镜像归档后，86 个 PDF 和源码的断网复编、10 个导入样本均再次通过。归档和 GHCR 镜像的十个文件系统层摘要逐项一致。
-- 删除已停止的旧容器、QA 与冷构建镜像、两个空的项目网络和 19 条项目构建记录。BuildKit 回收 15.1 GB。最终本机仅有一个 273.5 MB 的正式镜像、零个容器、零构建缓存，原具名卷 `tj-phyexpreport_report-data` 保留。
+- 删除已停止的旧容器、QA 与冷构建镜像、两个空的项目网络和 19 条项目构建记录。BuildKit 回收 15.1 GB。经维护者单独确认，永久删除原具名卷 `tj-phyexpreport_report-data`。最终本机保留一个 273.5 MB 的正式镜像，容器、数据卷和构建缓存均为零。
 - 仓库工作流已启用提交及标签签名检查。发布时当前 GitHub 账号只有写入权限，创建 `main` 的 `required_signatures` 规则返回 HTTP 404，服务端拒绝未签名推送的设置仍需仓库管理员启用。
