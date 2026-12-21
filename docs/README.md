@@ -19,6 +19,7 @@
 | 编辑下载的源码并重新编译 | [源码使用](guides/typst-source.md) |
 | 在 DeepSeek Harness 生成报告 | [DSH 接入指南](guides/dsh-mcp.md) |
 | 了解重要取舍 | [ADR 索引](adrs/README.md) |
+| 查看多普勒通用模板整理与未验证项 | [多普勒模板](plans/2026-12-10-doppler-template.md) |
 
 本轮的完整计划、后续确认的范围与实际验收结果见[固体声速实验合并与项目整理计划](plans/2026-12-03-report-maintenance.md)。
 
