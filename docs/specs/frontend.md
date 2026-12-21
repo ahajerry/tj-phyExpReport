@@ -44,7 +44,7 @@ Biome 启用推荐的 React 规则，包括 Hooks 调用位置和依赖数组检
 
 “资料”页位于 `/materials`，从侧栏导航进入，复用文章容器。实验标题和顺序直接取自 `experimentItems`，与侧栏一致。每个有资料的实验直接展示“指标 / 类别”两列 Table，不折叠；第九章实验展示讲义说明和测量组；其余暂无指标的实验保留标题。当前八项基础实验均收录三级指标。数据来自用户提供的评价截图，仅收录指标文本和类别，不展示个人评分、系数、权重、得分、状态或分析报告；重复截图与示波器连续截图中的重叠行只收录一次，不合并不同类别中的同名指标。
 
-关于页内容位于 `App.tsx`，由 `LabAbout` 输出 `<article className="about-prose">`。正文排版是 `src/index.css` 中的手写作用域 CSS，不依赖 Tailwind Typography 的 `prose` 类；颜色和字体继承全站主题。
+关于页内容位于 `App.tsx`，由 `LabAbout` 输出 `<article className="about-prose">`。“友情链接”中的 [YourTJ 社区](https://f.yourtj.de/) 在新标签页打开。正文排版是 `src/index.css` 中的手写作用域 CSS，不依赖 Tailwind Typography 的 `prose` 类；颜色和字体继承全站主题。
 
 | 元素 | 当前样式 |
 | --- | --- |

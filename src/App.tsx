@@ -147,6 +147,16 @@ function AboutPage() {
         </p>
       </section>
       <section>
+        <h2>友情链接</h2>
+        <p>
+          在{" "}
+          <a href="https://f.yourtj.de/" target="_blank" rel="noopener noreferrer">
+            YourTJ 社区
+          </a>{" "}
+          和同济同学交流选课经验、分享校园生活。
+        </p>
+      </section>
+      <section>
         <h2>致谢</h2>
         <p>感谢对本项目的开发、运维做出贡献的所有人，尤其是ChatGPT老师，他贡献了一半以上的代码。</p>
         <p>感谢支持本项目的所有人。如果你觉得本项目帮到了你，欢迎打赏，详见QQ群。</p>
