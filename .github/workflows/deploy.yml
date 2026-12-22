@@ -38,7 +38,7 @@ jobs:
           [[ $DEPLOY_USER =~ ^[a-z_][a-z0-9_-]*$ && $HOST_KEY == "ssh-ed25519 "* ]]
           umask 077
           dir=$(mktemp -d)
-          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          trap 'rm -f "$dir/key" "$dir/hosts" "$dir/result"; rmdir "$dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$dir/key"
           unset DEPLOY_KEY
           printf 'phyexp-production %s\n' "$HOST_KEY" > "$dir/hosts"
@@ -47,4 +47,14 @@ jobs:
             -o HostKeyAlias=phyexp-production -o UserKnownHostsFile="$dir/hosts" \
             -o GlobalKnownHostsFile=/dev/null -o HostKeyAlgorithms=ssh-ed25519 \
             -o ConnectTimeout=15 -o ConnectionAttempts=3 -o ServerAliveInterval=15 \
-            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $REVISION $PUBLISH_RUN"
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $REVISION $PUBLISH_RUN" | tee "$dir/result"
+          case "$(tail -n 1 "$dir/result")" in
+            "Deployed $REVISION") outcome="已部署并通过健康检查" ;;
+            "Already healthy at $REVISION") outcome="已是当前版本，健康检查通过，未重启" ;;
+            "Superseded by a newer main commit; skipped"|"Superseded during drain; skipped")
+              outcome="main 已有更新，本次跳过" ;;
+            *) echo "::error::Unexpected deployment response"; exit 1 ;;
+          esac
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          printf '### %s\n\n[提交 %s](%s/commit/%s) · [发布记录](%s/actions/runs/%s)\n' \
+            "$outcome" "${REVISION:0:7}" "$repo" "$REVISION" "$repo" "$PUBLISH_RUN" >> "$GITHUB_STEP_SUMMARY"

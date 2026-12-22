@@ -30,7 +30,7 @@ restrict,command="cd /opt/phyexp-report && exec /usr/bin/python3 -I -u pull.py -
 
 脚本用文件锁串行执行，检查 main 最新签名、对应 push 工作流、成功任务名中的摘要和提交祖先关系。拉取指定摘要并核对 revision 后，用独立的 tmpfs 测试健康接口、关于页和 JS 文件。再按[排空契约](../specs/api.md)等待在途请求和队列清零，最长十分钟，切换前复查 main。仅首次从 `v261203.1` 升级时因旧服务没有排空开关，要求队列连续空闲 30 秒，宜选低峰期。后续使用容器内的临时标记。
 
-确认线上版本时，对照发布工作流的提交号和以下输出，再检查公开页面。通知失败时查看 Deploy production 的日志，修复后可单独重跑该工作流。已被新提交取代的通知会跳过。主机上手动执行 `python3 pull.py` 可对当前 main 执行同一检查和部署。
+Deploy production 的运行摘要会区分已部署、已是当前版本和因 main 更新而跳过，并链接到对应提交和发布记录。确认线上版本时，对照摘要中的提交号和以下输出，再检查公开页面。通知失败时查看任务日志，修复后可单独重跑该工作流。主机上手动执行 `python3 pull.py` 可对当前 main 执行同一检查和部署。
 
 ```bash
 cd /opt/phyexp-report
