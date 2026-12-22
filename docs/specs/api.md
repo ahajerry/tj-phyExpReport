@@ -2,6 +2,8 @@
 
 同源 `/api`，错误 JSON 为 `{"error":"说明"}`。API 响应设置 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`；未知路由、未支持方法返回 404。
 
+部署排空期间，`POST /api/reports/jobs` 和 `POST /mcp` 返回 503 和 `Retry-After: 15`，查询与下载继续可用。`GET /api/health` 的 `X-Report-Drain` 响应头为 `open`（正常）、`waiting`（仍有提交请求）或 `ready`（入口已关闭且在途提交已结束）。`ready` 后仍需确认全局队列为空。容器内 `/tmp/reportd-drain` 的修改时间在两分钟内时生效，停止刷新后自动恢复。没有远程切换接口。
+
 | 方法与路径 | 成功 | 失败 |
 | --- | --- | --- |
 | `GET /api/health` | 200，service/revision/backend | 不创建身份，不验证渲染 |
