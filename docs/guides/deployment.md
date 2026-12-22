@@ -2,6 +2,36 @@
 
 配置默认值只在 [架构 spec](../specs/architecture.md) 定义；数据内容见 [API spec](../specs/api.md)。生产使用 Dockerfile 最终目标与 compose.yaml，日常开发见 [开发指南](development.md)。
 
+## 主分支自动部署
+
+[CD 工作流](../../.github/workflows/cd.yml) 在 main 更新时执行[验证与发布](releases.md)。成功后，生产机定时运行独立的[拉取程序](../../deploy/pull.py)。设计依据见 [ADR 0013](../adrs/0013-main-deployment.md)。
+
+生产机需有 Linux、Python 3.10+、Docker Compose、可访问的 GitHub 公共 API 和 GHCR。以运行现有 Compose 项目的账号执行，项目目录中应有 `compose.yaml`、可写的 `.env`，且端口仅绑定 IPv4 回环地址。运行中的 app 必须有可追溯的 OCI revision 和可用的本地镜像引用。安装时从已审核的提交单独复制脚本，后续修改也需要单独更新。
+
+```bash
+install -m 700 deploy/pull.py /opt/phyexp-report/pull.py
+cd /opt/phyexp-report
+python3 pull.py
+```
+
+用 `crontab -e` 为同一用户添加下面一行，保留原有任务。检查结果用 `journalctl -t phyexp-cd` 查看。
+
+```cron
+*/4 * * * * cd /opt/phyexp-report && /usr/bin/python3 -u pull.py 2>&1 | /usr/bin/logger -t phyexp-cd
+```
+
+脚本用文件锁串行执行，检查 main 最新签名、对应 push 工作流、成功任务名中的摘要和提交祖先关系。拉取指定摘要并核对 revision 后，用独立的 tmpfs 测试健康接口、关于页和 JS 文件。再按[排空契约](../specs/api.md)等待在途请求和队列清零，最长十分钟，切换前复查 main。仅首次从 `v261203.1` 升级时因旧服务没有排空开关，要求队列连续空闲 30 秒，宜选低峰期。后续使用容器内的临时标记。
+
+确认线上版本时，对照 Actions 提交号和以下输出，再检查公开页面。CI 成功与主机完成部署之间有轮询和拉取延迟。
+
+```bash
+cd /opt/phyexp-report
+docker compose ps
+docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$(docker compose ps -q app)"
+```
+
+切换成功后脚本在 `.env` 保存镜像摘要，`cd.previous` 记录旧镜像。切换中断时下次运行优先用 `cd.pending` 恢复。切换后本机检查失败会尝试回滚并创建 `cd.pause`。如有恢复失败，保留现场和旧镜像，先检查 Docker 状态及日志。人工维护前执行 `touch cd.pause` 并等待正在执行的部署退出。确认故障已修复、没有待恢复操作后执行 `rm -f cd.pause` 重新启用。不要清理运行中或回滚所需的镜像。
+
 ## 使用 Release 镜像部署
 
 从 [GitHub Releases](https://github.com/ahajerry/tj-phyExpReport/releases) 下载同一版本的镜像归档、DSH ZIP 和 SHA256SUMS。以 Linux amd64 的 v261203.1 为例，在包含该版本 compose.yaml 的目录执行：
