@@ -1,0 +1,50 @@
+name: Deploy production
+on:
+  workflow_run:
+    workflows: ["Verify and publish main"]
+    branches: [main]
+    types: [completed]
+
+permissions: {}
+concurrency:
+  group: phyexp-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/cd.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      # Never check out or run code from the triggering ref in this job.
+      - name: Notify production and wait for the health check
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.PHYEXP_DEPLOY_KEY }}
+          DEPLOY_HOST: ${{ secrets.PHYEXP_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.PHYEXP_DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.PHYEXP_DEPLOY_USER }}
+          HOST_KEY: ${{ secrets.PHYEXP_DEPLOY_HOST_KEY }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          PUBLISH_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          [[ $REVISION =~ ^[a-f0-9]{40}$ && $PUBLISH_RUN =~ ^[0-9]+$ ]]
+          [[ $DEPLOY_PORT =~ ^[0-9]+$ && $DEPLOY_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ $DEPLOY_USER =~ ^[a-z_][a-z0-9_-]*$ && $HOST_KEY == "ssh-ed25519 "* ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$dir/key"
+          unset DEPLOY_KEY
+          printf 'phyexp-production %s\n' "$HOST_KEY" > "$dir/hosts"
+          ssh -F /dev/null -T -n -i "$dir/key" -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o HostKeyAlias=phyexp-production -o UserKnownHostsFile="$dir/hosts" \
+            -o GlobalKnownHostsFile=/dev/null -o HostKeyAlgorithms=ssh-ed25519 \
+            -o ConnectTimeout=15 -o ConnectionAttempts=3 -o ServerAliveInterval=15 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $REVISION $PUBLISH_RUN"

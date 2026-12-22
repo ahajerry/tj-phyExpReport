@@ -2,7 +2,7 @@
 
 向 main 推送时由 [CD 工作流](../../.github/workflows/cd.yml) 调用 Verify，目标为 main 的 PR 只运行 Verify。原生检查使用锁定的 pnpm、Node 和 Go，覆盖类型检查、构建、字段目录、数值、表单及 Go race 检查。独立的容器任务构建生产镜像，生成合成报告，复编译下载的源码包，使用 Poppler 检查 PDF，并运行 Chromium 与 MCP 验收。
 
-main 验收成功后，发布任务将该次容器测试的原始镜像推到 GHCR，标签为 `main-完整提交号`。工作流成功表示镜像可供拉取。生产机的切换与验证见[部署指南](deployment.md)。此流程不创建正式版本或 Git 标签。
+main 验收成功后，发布任务将该次容器测试的原始镜像推到 GHCR，标签为 `main-完整提交号`。发布工作流成功后会触发独立的 [Deploy production](../../.github/workflows/deploy.yml)，由它通知生产机并等待部署结果。生产机的切换与验证见[部署指南](deployment.md)。此流程不创建正式版本或 Git 标签。
 
 ## 发布正式版本
 

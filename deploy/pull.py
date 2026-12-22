@@ -32,18 +32,26 @@ def api(path):
 
 
 def head():
-    data = api("commits/main")
-    if not re.fullmatch("[0-9a-f]{40}", data["sha"]) or not data["commit"]["verification"]["verified"]:
+    # The REST response for commits/main can lag behind a recent push.
+    line = subprocess.check_output(
+        ["git", "ls-remote", "--exit-code", f"https://github.com/{REPO}.git", "refs/heads/main"],
+        timeout=20, text=True, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    sha = line.split()[0]
+    if not re.fullmatch("[0-9a-f]{40}", sha):
+        raise RuntimeError("invalid main revision")
+    data = api(f"commits/{sha}")
+    if data["sha"] != sha or not data["commit"]["verification"]["verified"]:
         raise RuntimeError("main is not verified")
-    return data["sha"]
+    return sha
 
 
-def candidate(sha):
+def candidate(sha, run_id=None):
     runs = api(f"actions/workflows/cd.yml/runs?branch=main&event=push&head_sha={sha}&per_page=1")
     if not runs["workflow_runs"]:
         return None
     run = runs["workflow_runs"][0]
-    if (run["conclusion"] != "success" or run["head_sha"] != sha or
+    if (run_id is not None and run["id"] != run_id) or (
+            run["conclusion"] != "success" or run["head_sha"] != sha or
             run["event"] != "push" or run["head_branch"] != "main"):
         return None
     jobs = api(f"actions/runs/{run['id']}/jobs")
@@ -173,20 +181,34 @@ def reopen(container):
                    stderr=subprocess.DEVNULL, timeout=10, check=False)
 
 
-def deploy():
+def notification(command):
+    match = re.fullmatch(r"deploy ([a-f0-9]{40}) ([1-9][0-9]{0,18})", command)
+    if not match:
+        raise ValueError("expected deploy <commit> <publish-run-id>")
+    return match[1], int(match[2])
+
+
+def deploy(expected=None, run_id=None):
     if PENDING.exists():
+        if expected:
+            raise RuntimeError("interrupted switch: run pull.py locally to recover")
         recover()
         return
     if PAUSE.exists():
+        raise RuntimeError("deployment paused by operator")
+    sha = head()
+    if expected and expected != sha:
+        print("Superseded by a newer main commit; skipped")
         return
     old = current()
     prior = revision(old)
-    sha = head()
     if prior == sha:
+        healthy(old, "open")
+        print(f"Already healthy at {sha}")
         return
-    ref = candidate(sha)
+    ref = candidate(sha, run_id)
     if not ref:
-        return
+        raise RuntimeError("no matching successful publication on main")
     if api(f"compare/{prior}...{sha}?per_page=1")["status"] != "ahead":
         raise RuntimeError("refusing a non-fast-forward deployment")
     old_ref = inspect(old, "{{.Config.Image}}")
@@ -199,8 +221,13 @@ def deploy():
         raise RuntimeError("unexpected drain state")
     try:
         drain(old, bootstrap)
-        if PAUSE.exists() or current() != old or head() != sha:
+        if PAUSE.exists() or current() != old:
+            raise RuntimeError("operator paused or replaced the service")
+        if head() != sha:
+            print("Superseded during drain; skipped")
             return
+        if not bootstrap and probe(base(old)) != "ready":
+            raise RuntimeError("drain lease expired")
         if not queue_empty(base(old)):
             raise RuntimeError("queue changed during drain")
         persist(PENDING, json.dumps({"ref": old_ref, "container": old,
@@ -219,9 +246,12 @@ def deploy():
 
 if __name__ == "__main__":
     os.umask(0o077)
+    if sys.argv[1:] == ["--notify"]:
+        args = notification(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
+    elif len(sys.argv) == 1:
+        args = ()
+    else:
+        sys.exit("usage: pull.py [--notify]")
     with open("cd.lock", "a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            sys.exit(0)
-        deploy()
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        deploy(*args)
